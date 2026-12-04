@@ -55,8 +55,7 @@ public class NPCNameplateUI : MonoBehaviour
         {
             if (mainCamera == null) mainCamera = Camera.main;
             Vector3 headWorldPos = currentTarget.position + new Vector3(worldOffset.x, targetHeadOffsetY + worldOffset.y, worldOffset.z);
-            Vector3 screenPos = mainCamera.WorldToScreenPoint(headWorldPos);
-            nameplateRect.position = screenPos;
+            nameplateRect.position = mainCamera.WorldToScreenPoint(headWorldPos);
         }
     }
 
@@ -72,10 +71,7 @@ public class NPCNameplateUI : MonoBehaviour
         targetAlpha = 1f;
 
         SpriteRenderer sr = target.GetComponentInChildren<SpriteRenderer>();
-        if (sr != null)
-            targetHeadOffsetY = sr.bounds.max.y - target.position.y;
-        else
-            targetHeadOffsetY = 1.0f;
+        targetHeadOffsetY = sr != null ? (sr.bounds.max.y - target.position.y) : 1.0f;
 
         if (nameText != null)
         {

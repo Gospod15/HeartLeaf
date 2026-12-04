@@ -183,14 +183,16 @@ public class UIManager : MonoBehaviour
     public void SetDialogueState(bool isOpen)
     {
         isDialogueOpen = isOpen;
-        if (hotbarPanel != null && !IsInventoryOpen)
+        if (hotbarPanel != null)
             hotbarPanel.SetActive(!isOpen);
     }
+
 
     public void ToggleInventory()
     {
         SetInventoryState(!IsInventoryOpen);
     }
+
 
     public void SetInventoryState(bool isOpen)
     {
@@ -219,20 +221,22 @@ public class UIManager : MonoBehaviour
         if (inventoryPanel != null) inventoryPanel.SetActive(isOpen);
         if (characterPanel != null) characterPanel.SetActive(isOpen);
         if (craftingPanel != null) craftingPanel.SetActive(isOpen);
-        if (hotbarPanel != null) hotbarPanel.SetActive(!isOpen);
+        if (hotbarPanel != null) hotbarPanel.SetActive(true);
 
         OnInventoryStateChanged?.Invoke(isOpen);
     }
 
     public void OpenChestInventory()
     {
+        UpdatePlayerNameDisplay();
+
         if (inventoryRect != null)
             inventoryRect.anchoredPosition = chestInventoryPosition;
 
         if (inventoryPanel != null) inventoryPanel.SetActive(true);
         if (characterPanel != null) characterPanel.SetActive(false);
-        if (craftingPanel != null) craftingPanel.SetActive(false);
-        if (hotbarPanel != null) hotbarPanel.SetActive(false);
+        if (craftingPanel != null) craftingPanel.SetActive(true);
+        if (hotbarPanel != null) hotbarPanel.SetActive(true);
 
         OnInventoryStateChanged?.Invoke(true);
     }

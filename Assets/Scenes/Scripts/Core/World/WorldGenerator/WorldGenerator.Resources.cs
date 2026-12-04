@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 public partial class WorldGenerator
 {
@@ -30,6 +30,7 @@ public partial class WorldGenerator
 
                     if (TrySpawnTree(chunkCoord, cellPos, treeChance)) return;
                     if (TrySpawnBush(chunkCoord, cellPos, forestBushChance)) return;
+                    if (TrySpawnForestBranches(chunkCoord, cellPos)) return;
                     if (TrySpawnRock(chunkCoord, cellPos, GetFoothillRockChance(height))) return;
                     TrySpawnSmallStone(chunkCoord, cellPos, plainsSmallStoneChance * 0.6f);
                     break;
@@ -145,6 +146,49 @@ public partial class WorldGenerator
             }
             return true;
         }
+        return false;
+    }
+
+    private bool TrySpawnForestBranches(Vector2Int chunkCoord, Vector3Int cellPos)
+    {
+        bool hasOak = oakBranchPrefab != null && forestOakBranchChance > 0f;
+        bool hasBirch = birchBranchPrefab != null && forestBirchBranchChance > 0f;
+
+        if (!hasOak && !hasBirch) return false;
+
+        float roll = GetDeterministicCellRandom(cellPos.x, cellPos.y, 149);
+        float totalChance = (hasOak ? forestOakBranchChance : 0f) + (hasBirch ? forestBirchBranchChance : 0f);
+
+        if (roll > totalChance) return false;
+
+        GameObject chosenPrefab;
+        if (hasOak && hasBirch)
+        {
+            chosenPrefab = roll <= forestOakBranchChance ? oakBranchPrefab : birchBranchPrefab;
+        }
+        else
+        {
+            chosenPrefab = hasOak ? oakBranchPrefab : birchBranchPrefab;
+        }
+
+        GameObject spawned = SpawnPropAtCell(chunkCoord, cellPos, chosenPrefab, propsContainer);
+        if (spawned != null)
+        {
+            if (!spawned.TryGetComponent(out WorldObject worldObj))
+            {
+                worldObj = spawned.AddComponent<WorldObject>();
+                worldObj.gridPosition = new Vector2Int(cellPos.x, cellPos.y);
+                worldObj.isPlayerBuilt = false;
+            }
+
+            if (spawned.TryGetComponent(out ItemInWorldManager worldItem))
+            {
+                worldItem.isNaturalSpawn = true;
+            }
+
+            return true;
+        }
+
         return false;
     }
 

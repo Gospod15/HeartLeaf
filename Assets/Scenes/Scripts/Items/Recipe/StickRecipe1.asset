@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 440f3da1bfdf9e64fa52b40ca3e531d8, type: 3}
   m_Name: StickRecipe1
   m_EditorClassIdentifier: Assembly-CSharp::CraftingRecipe
-  isShapeless: 0
+  isShapeless: 1
   ingredients:
   - slotIndex: 0
     item: {fileID: 11400000, guid: 9ac53af9cd626184587fa6c9912666b8, type: 2}

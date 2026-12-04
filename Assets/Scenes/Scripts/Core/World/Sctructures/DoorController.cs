@@ -14,14 +14,19 @@ public class DoorController : MonoBehaviour, IInteractable
     [SerializeField] private BoxCollider2D blockingCollider;
 
     [Header("Safety Check")]
-    [Tooltip("Слои персонажей (Player, PlayerInteractions и т.д.), которых нельзя зажать дверью")]
     [SerializeField] private LayerMask blockerCheckMask = ~0;
 
     [Header("NPC Navigation Points")]
-    [Tooltip("Точка перед дверью со стороны улицы")]
+    [Tooltip("Точка перед дверима з боку вулиці")]
     public Transform outsidePoint;
-    [Tooltip("Точка внутри дома сразу за дверью")]
+    [Tooltip("Точка всередині будинку одразу за дверима")]
     public Transform insidePoint;
+
+    [Header("Door Durability & Breaching")]
+    [SerializeField] private bool canBeBreached = true;
+    [SerializeField] private float maxDoorHealth = 30f;
+    [SerializeField] private float hitShakeDuration = 0.14f;
+    [SerializeField] private float hitShakeStrength = 0.06f;
 
     [Header("State & Prompts")]
     [SerializeField] private bool startsOpen = false;
@@ -29,16 +34,27 @@ public class DoorController : MonoBehaviour, IInteractable
     [SerializeField] private string closePrompt = "Зачинити двері";
     [SerializeField] private string blockedPrompt = "Прохід зайнято";
 
-    [Header("Optional Audio")]
+    [Header("2D Distance Audio")]
     [SerializeField] private AudioSource audioSource;
     [SerializeField] private AudioClip openSound;
     [SerializeField] private AudioClip closeSound;
+    [SerializeField] private AudioClip hitSound;
+    [SerializeField] private AudioClip breakOpenSound;
+    [SerializeField] private float minHearingDistance = 2f;
+    [SerializeField] private float maxHearingDistance = 10f;
+    [Range(0f, 1f)][SerializeField] private float doorSoundVolume = 1f;
 
     private bool isOpen;
+    private float currentDoorHealth;
+    private Vector3 initialLocalPos;
     private Coroutine delayedCloseCoroutine;
+    private Coroutine shakeCoroutine;
+    private Transform cachedPlayer;
     private readonly Collider2D[] overlapBuffer = new Collider2D[16];
 
     public bool IsOpen => isOpen;
+    public Collider2D BlockingCollider => blockingCollider;
+
     public string InteractionPrompt
     {
         get
@@ -53,8 +69,52 @@ public class DoorController : MonoBehaviour, IInteractable
         if (doorRenderer == null)
             doorRenderer = GetComponent<SpriteRenderer>();
 
+        initialLocalPos = doorRenderer != null ? doorRenderer.transform.localPosition : transform.localPosition;
+        currentDoorHealth = maxDoorHealth;
+
+        ConfigureAudioSource();
         ResolveColliders();
         SetState(startsOpen, playSound: false);
+    }
+
+    private void ConfigureAudioSource()
+    {
+        if (audioSource == null)
+            audioSource = GetComponent<AudioSource>();
+
+        if (audioSource == null)
+            audioSource = gameObject.AddComponent<AudioSource>();
+
+        audioSource.playOnAwake = false;
+        audioSource.spatialBlend = 0f;
+    }
+
+    private void PlayDoorSound(AudioClip clip)
+    {
+        if (clip == null) return;
+
+        if (audioSource == null)
+            ConfigureAudioSource();
+
+        if (cachedPlayer == null)
+        {
+            GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
+            if (playerObj != null) cachedPlayer = playerObj.transform;
+        }
+
+        Vector2 listenerPos = cachedPlayer != null
+            ? (Vector2)cachedPlayer.position
+            : (Camera.main != null ? (Vector2)Camera.main.transform.position : (Vector2)transform.position);
+
+        float dist = Vector2.Distance((Vector2)transform.position, listenerPos);
+        if (dist > maxHearingDistance) return;
+
+        float fadeRange = Mathf.Max(0.01f, maxHearingDistance - minHearingDistance);
+        float volumeFactor = 1f - Mathf.Clamp01((dist - minHearingDistance) / fadeRange);
+        float finalVolume = doorSoundVolume * volumeFactor;
+
+        if (finalVolume > 0.01f)
+            audioSource.PlayOneShot(clip, finalVolume);
     }
 
     private void ResolveColliders()
@@ -131,6 +191,44 @@ public class DoorController : MonoBehaviour, IInteractable
         ApplyDoorState(open, playSound);
     }
 
+    public void TakeDoorDamage(float damage, GameObject attacker = null)
+    {
+        if (isOpen || !canBeBreached || damage <= 0f) return;
+
+        currentDoorHealth -= damage;
+
+        if (shakeCoroutine != null)
+            StopCoroutine(shakeCoroutine);
+        shakeCoroutine = StartCoroutine(HitShakeRoutine());
+
+        if (currentDoorHealth <= 0f)
+        {
+            currentDoorHealth = maxDoorHealth;
+            PlayDoorSound(breakOpenSound);
+            SetState(true, playSound: breakOpenSound == null);
+            return;
+        }
+
+        PlayDoorSound(hitSound);
+    }
+
+    private IEnumerator HitShakeRoutine()
+    {
+        Transform target = doorRenderer != null ? doorRenderer.transform : transform;
+        float elapsed = 0f;
+
+        while (elapsed < hitShakeDuration)
+        {
+            elapsed += Time.deltaTime;
+            Vector2 offset = Random.insideUnitCircle * hitShakeStrength;
+            target.localPosition = initialLocalPos + (Vector3)offset;
+            yield return null;
+        }
+
+        target.localPosition = initialLocalPos;
+        shakeCoroutine = null;
+    }
+
     private IEnumerator WaitAndCloseRoutine(bool playSound)
     {
         while (IsDoorwayBlocked())
@@ -145,6 +243,10 @@ public class DoorController : MonoBehaviour, IInteractable
     private void ApplyDoorState(bool open, bool playSound)
     {
         isOpen = open;
+
+        // Коли гравець зачиняє двері, відновлюємо їх запас міцності
+        if (!isOpen)
+            currentDoorHealth = maxDoorHealth;
 
         if (doorRenderer != null)
             doorRenderer.sprite = isOpen ? openSprite : closedSprite;
@@ -161,11 +263,10 @@ public class DoorController : MonoBehaviour, IInteractable
             blockingCollider.enabled = !isOpen;
         }
 
-        if (playSound && audioSource != null)
+        if (playSound)
         {
             AudioClip clip = isOpen ? openSound : closeSound;
-            if (clip != null)
-                audioSource.PlayOneShot(clip);
+            PlayDoorSound(clip);
         }
     }
 
@@ -182,7 +283,7 @@ public class DoorController : MonoBehaviour, IInteractable
         float angle = blockingCollider.transform.eulerAngles.z;
 
         ContactFilter2D filter = new ContactFilter2D();
-        filter.useTriggers = false; 
+        filter.useTriggers = false;
         filter.SetLayerMask(blockerCheckMask);
 
         int count = Physics2D.OverlapBox(worldCenter, worldSize, angle, filter, overlapBuffer);
@@ -192,7 +293,9 @@ public class DoorController : MonoBehaviour, IInteractable
             if (col == null) continue;
             if (col.transform == transform || col.transform.IsChildOf(transform)) continue;
 
-            if (col.CompareTag("Player") || col.GetComponentInParent<NpcMovement>() != null)
+            if (col.CompareTag("Player") ||
+                col.GetComponentInParent<NpcMovement>() != null ||
+                col.GetComponentInParent<MonsterAI>() != null)
             {
                 return true;
             }

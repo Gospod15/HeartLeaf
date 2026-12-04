@@ -1,7 +1,7 @@
 ﻿using UnityEngine;
 
 [CreateAssetMenu(fileName = "New Axe", menuName = "Inventory/Tools/Axe")]
-public class AxeItemData : ToolItemData
+public class CombatItemsData : ToolItemData
 {
     public float baseTreeDamage = 1f;
     public float hitRadius = 0.4f;

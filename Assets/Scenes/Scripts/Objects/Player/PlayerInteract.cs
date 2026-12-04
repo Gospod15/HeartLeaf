@@ -11,14 +11,18 @@ public class PlayerInteractor : MonoBehaviour
     [Header("System References")]
     [SerializeField] private PlantPlantsScript plantSystem;
 
+    private PlayerStats playerStats;
+
     private void Awake()
     {
         if (plantSystem == null) plantSystem = FindFirstObjectByType<PlantPlantsScript>();
+        playerStats = GetComponent<PlayerStats>();
     }
 
     private void Update()
     {
-        if (UIManager.Instance != null && UIManager.Instance.IsGameplayInputBlocked)
+        if ((playerStats != null && playerStats.IsDead) ||
+            (UIManager.Instance != null && UIManager.Instance.IsGameplayInputBlocked))
         {
             if (NPCNameplateUI.Instance != null)
                 NPCNameplateUI.Instance.Hide();
@@ -50,6 +54,7 @@ public class PlayerInteractor : MonoBehaviour
 
     public bool TryOpenNearbyChest()
     {
+        if (playerStats != null && playerStats.IsDead) return false;
         if (interactablesLayer.value == 0) return false;
 
         Collider2D[] hits = Physics2D.OverlapCircleAll(transform.position, interactionRadius, interactablesLayer);

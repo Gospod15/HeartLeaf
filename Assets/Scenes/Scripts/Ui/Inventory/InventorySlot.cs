@@ -86,6 +86,9 @@ public class InventorySlot : MonoBehaviour,
     {
         if (slotIndex < 0) return;
 
+        if (UIManager.Instance != null && !UIManager.Instance.IsGameplayInputBlocked)
+            return;
+
         if (eventData.button == PointerEventData.InputButton.Left)
         {
             float timeSinceLastClick = Time.time - lastClickTime;
@@ -111,6 +114,10 @@ public class InventorySlot : MonoBehaviour,
             {
                 InventoryDragController.Instance.HandleRightClickOnSlot(slotIndex);
             }
+            else if (item != null && item.itemType == ItemType.Food && item.isEatable)
+            {
+                TryUseItem();
+            }
             else if (item != null && ContextMenuController.Instance != null)
             {
                 ContextMenuController.Instance.SelectSlot(this);
@@ -125,13 +132,12 @@ public class InventorySlot : MonoBehaviour,
         if (item.itemType == ItemType.Food && item.isEatable)
         {
             PlayerStats stats = FindFirstObjectByType<PlayerStats>();
-            if (stats != null)
+            if (stats != null && stats.Eat(item.FeedAmount))
             {
-                stats.Eat(item.FeedAmount);
                 if (InventoryManager.instance != null)
                     InventoryManager.instance.RemoveFromSlot(slotIndex, 1);
 
-                if (item == null && ItemTooltipUI.Instance != null)
+                if ((item == null || amount <= 0) && ItemTooltipUI.Instance != null)
                     ItemTooltipUI.Instance.Hide();
             }
         }

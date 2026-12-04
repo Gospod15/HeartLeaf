@@ -5,8 +5,11 @@ public class WeaponItemData : ToolItemData
 {
     [Header("Weapon Stats")]
     public float baseDamage = 10f;
+    public bool isSharp = true;
     public bool isRanged = false;
+    public float hitRadius = 0.75f;
     public ItemData requiredAmmo;
+    public LayerMask targetLayers = ~0;
 
     public float GetFinalDamage()
     {
@@ -36,7 +39,27 @@ public class WeaponItemData : ToolItemData
             context.inventory.RemoveItem(requiredAmmo, 1);
         }
 
-        Collider2D hit = Physics2D.OverlapCircle(context.targetWorldPos, 0.6f);
-        return hit != null;
+        if (!isSharp && !isRanged)
+            return false;
+
+        GameObject attacker = context.playerStats != null ? context.playerStats.gameObject : null;
+        float finalDamage = GetFinalDamage();
+
+        Collider2D[] hits = Physics2D.OverlapCircleAll(context.targetWorldPos, hitRadius, targetLayers);
+        for (int i = 0; i < hits.Length; i++)
+        {
+            Collider2D col = hits[i];
+            if (col == null) continue;
+            if (attacker != null && (col.gameObject == attacker || col.transform.IsChildOf(attacker.transform)))
+                continue;
+
+            IDamageable target = col.GetComponentInParent<IDamageable>();
+            if (target != null && !target.IsDead)
+            {
+                target.TakeDamage(finalDamage, attacker);
+            }
+        }
+
+        return true;
     }
 }

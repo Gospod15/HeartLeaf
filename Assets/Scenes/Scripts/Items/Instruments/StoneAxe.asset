@@ -9,14 +9,14 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: cb34ce42e0231cc4fb22a3ce94f14091, type: 3}
+  m_Script: {fileID: 11500000, guid: d84c1661f65e21348879b01252a98e66, type: 3}
   m_Name: StoneAxe
-  m_EditorClassIdentifier: Assembly-CSharp::AxeItemData
+  m_EditorClassIdentifier: Assembly-CSharp::CombatItemsData
   itemName: Stone Axe
   description: 
   rarity: 0
   icon: {fileID: -5971942374765049077, guid: dd471f1d552c3194ca37bfee6a219854, type: 3}
-  itemType: 2
+  itemType: 0
   isStackable: 0
   maxStackSize: 1
   dropPrefab: {fileID: 0}

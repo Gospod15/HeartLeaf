@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.InputSystem;
 using UnityEngine.EventSystems;
 using TMPro;
 
@@ -10,7 +11,7 @@ public class CraftingGridController : MonoBehaviour, IPointerClickHandler, IPoin
     [SerializeField] private int craftStartIndex = 12;
     [SerializeField] private int craftSlotCount = 15;
 
-    [Header("Saved Recipes")]
+    [Header("Saved Recipes (Auto-Loaded)")]
     [SerializeField] private List<CraftingRecipe> recipes = new List<CraftingRecipe>();
 
     [Header("Result Slot UI")]
@@ -21,6 +22,7 @@ public class CraftingGridController : MonoBehaviour, IPointerClickHandler, IPoin
 
     private void Awake()
     {
+        LoadAllRecipesRuntime();
         ClearResultVisual();
     }
 
@@ -36,6 +38,16 @@ public class CraftingGridController : MonoBehaviour, IPointerClickHandler, IPoin
     {
         if (InventoryManager.instance != null)
             InventoryManager.instance.OnInventoryChanged -= EvaluateCraftingGrid;
+    }
+
+    private void LoadAllRecipesRuntime()
+    {
+        CraftingRecipe[] loaded = Resources.LoadAll<CraftingRecipe>("");
+        if (loaded != null && loaded.Length > 0)
+        {
+            recipes.Clear();
+            recipes.AddRange(loaded);
+        }
     }
 
     public void EvaluateCraftingGrid()
@@ -77,7 +89,7 @@ public class CraftingGridController : MonoBehaviour, IPointerClickHandler, IPoin
             {
                 resultIcon.sprite = matchedRecipe.resultItem.icon;
                 resultIcon.enabled = true;
-                SetIconAlpha(1f); 
+                SetIconAlpha(1f);
             }
             if (resultAmountText != null)
             {
@@ -157,7 +169,7 @@ public class CraftingGridController : MonoBehaviour, IPointerClickHandler, IPoin
 
         foreach (var kvp in requiredItems)
         {
-            if (!itemsInGrid.TryGetValue(kvp.Key, out int gridAmount) || gridAmount != kvp.Value)
+            if (!itemsInGrid.TryGetValue(kvp.Key, out int gridAmount) || gridAmount < kvp.Value)
                 return false;
         }
 
@@ -167,19 +179,93 @@ public class CraftingGridController : MonoBehaviour, IPointerClickHandler, IPoin
     public void OnPointerClick(PointerEventData eventData)
     {
         if (eventData.button != PointerEventData.InputButton.Left) return;
-        if (matchedRecipe == null || InventoryDragController.Instance == null) return;
+        if (matchedRecipe == null || InventoryDragController.Instance == null || InventoryManager.instance == null) return;
 
-        CraftingRecipe recipeToConsume = matchedRecipe;
+        bool craftAll = Keyboard.current != null &&
+                        (Keyboard.current.leftShiftKey.isPressed || Keyboard.current.rightShiftKey.isPressed);
 
-        bool crafted = InventoryDragController.Instance.TryPickUpCraftResult(
-            recipeToConsume.resultItem,
-            recipeToConsume.resultAmount
-        );
-
-        if (crafted)
+        if (craftAll)
         {
-            ConsumeIngredients(recipeToConsume);
+            CraftMaximumPossible(matchedRecipe);
         }
+        else
+        {
+            CraftingRecipe recipeToConsume = matchedRecipe;
+            bool crafted = InventoryDragController.Instance.TryPickUpCraftResult(
+                recipeToConsume.resultItem,
+                recipeToConsume.resultAmount
+            );
+
+            if (crafted)
+            {
+                ConsumeIngredients(recipeToConsume);
+            }
+        }
+    }
+
+    private void CraftMaximumPossible(CraftingRecipe recipe)
+    {
+        int maxCrafts = GetMaxCraftCount(recipe);
+        for (int i = 0; i < maxCrafts; i++)
+        {
+            if (!InventoryManager.instance.AddItem(recipe.resultItem, recipe.resultAmount))
+                break;
+
+            ConsumeIngredients(recipe);
+        }
+    }
+
+    private int GetMaxCraftCount(CraftingRecipe recipe)
+    {
+        var allSlots = InventoryManager.instance.Slots;
+        int maxCount = int.MaxValue;
+
+        if (recipe.isShapeless)
+        {
+            Dictionary<ItemData, int> itemsInGrid = new Dictionary<ItemData, int>();
+            for (int localSlot = 0; localSlot < craftSlotCount; localSlot++)
+            {
+                int globalIndex = craftStartIndex + localSlot;
+                if (globalIndex >= allSlots.Count) break;
+
+                var slot = allSlots[globalIndex];
+                if (!slot.IsEmpty)
+                {
+                    if (itemsInGrid.ContainsKey(slot.item))
+                        itemsInGrid[slot.item] += slot.amount;
+                    else
+                        itemsInGrid[slot.item] = slot.amount;
+                }
+            }
+
+            Dictionary<ItemData, int> requiredItems = new Dictionary<ItemData, int>();
+            foreach (var req in recipe.ingredients)
+            {
+                if (requiredItems.ContainsKey(req.item))
+                    requiredItems[req.item] += req.amount;
+                else
+                    requiredItems[req.item] = req.amount;
+            }
+
+            foreach (var kvp in requiredItems)
+            {
+                if (!itemsInGrid.TryGetValue(kvp.Key, out int available))
+                    return 0;
+                maxCount = Mathf.Min(maxCount, available / kvp.Value);
+            }
+        }
+        else
+        {
+            foreach (var req in recipe.ingredients)
+            {
+                int globalIndex = craftStartIndex + req.slotIndex;
+                if (globalIndex >= allSlots.Count || allSlots[globalIndex].IsEmpty)
+                    return 0;
+                maxCount = Mathf.Min(maxCount, allSlots[globalIndex].amount / req.amount);
+            }
+        }
+
+        return maxCount == int.MaxValue ? 0 : maxCount;
     }
 
     private void ConsumeIngredients(CraftingRecipe recipe)
@@ -255,19 +341,17 @@ public class CraftingGridController : MonoBehaviour, IPointerClickHandler, IPoin
     }
 
 #if UNITY_EDITOR
-    [Header("Editor Folder Path")]
-    [SerializeField] private string editorRecipesFolder = "Assets/Scenes/Items/Scriptable/Recipe";
-
-    [ContextMenu("Load All Recipes From Folder")]
-    private void LoadRecipesInEditor()
+    private void OnValidate()
     {
+        if (Application.isPlaying) return;
+
         recipes.Clear();
-        string[] guids = UnityEditor.AssetDatabase.FindAssets("t:CraftingRecipe", new[] { editorRecipesFolder });
+        string[] guids = UnityEditor.AssetDatabase.FindAssets("t:CraftingRecipe");
         foreach (string guid in guids)
         {
             string path = UnityEditor.AssetDatabase.GUIDToAssetPath(guid);
             CraftingRecipe recipe = UnityEditor.AssetDatabase.LoadAssetAtPath<CraftingRecipe>(path);
-            if (recipe != null)
+            if (recipe != null && !recipes.Contains(recipe))
                 recipes.Add(recipe);
         }
         UnityEditor.EditorUtility.SetDirty(this);

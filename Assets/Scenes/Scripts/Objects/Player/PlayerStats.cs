@@ -1,43 +1,45 @@
 ﻿using System;
 using UnityEngine;
 
-public class PlayerStats : MonoBehaviour
+public class PlayerStats : CharacterEntity
 {
-    [Header("Health")]
-    [SerializeField] private float maxHealth = 100f;
-    public float CurrentHealth { get; private set; }
-    public float MaxHealth => maxHealth;
-
-    [Header("Hunger")]
+    [Header("Hunger & Saturation")]
     [SerializeField] private float maxFeed = 100f;
-    [SerializeField] private float feedDrainPerSecond = 0.001f;
+    [SerializeField] private float maxSaturation = 50f;
+    [SerializeField] private float feedDrainPerSecond = 0.35f;
+    [SerializeField] private float saturationDrainPerSecond = 0.25f;
     [SerializeField] private float starvationDamagePerSecond = 1f;
+
+    [Header("Health Regeneration")]
+    [SerializeField] private float baseHealthRegenPerSecond = 0.5f;
+    [SerializeField] private float saturationRegenMultiplier = 2.5f;
+    [SerializeField] private float minFeedForHealing = 20f;
+    [SerializeField] private float hungerCostPerHpHealed = 0.35f;
+
     public float CurrentFeed { get; private set; }
     public float MaxFeed => maxFeed;
+    public float CurrentSaturation { get; private set; }
+    public float MaxSaturation => maxSaturation;
+
     public bool IsStarving => CurrentFeed <= 0f;
+    public bool CanEat => !IsDead && CurrentFeed < maxFeed;
 
-    [Header("Stamina")]
-    [SerializeField] private float maxStamina = 100f;
-    [SerializeField] private float staminaRegenPerSecond = 7f;
-    public float CurrentStamina { get; private set; }
-    public float MaxStamina => maxStamina;
+    public float RegenCoefficient => CurrentSaturation > 0f
+        ? Mathf.Lerp(1f, saturationRegenMultiplier, Mathf.Clamp01(CurrentSaturation / maxSaturation))
+        : 1f;
 
-    public bool IsDead => CurrentHealth <= 0f;
-
-    public event Action<float, float> OnHealthChanged;
     public event Action<float, float> OnFeedChanged;
-    public event Action<float, float> OnStaminaChanged;
-    public event Action OnDied;
+    public event Action<float, float> OnSaturationChanged;
 
     private bool isRestoredFromSave = false;
 
-    private void Awake()
+    protected override void Awake()
     {
         if (!isRestoredFromSave)
         {
-            CurrentHealth = maxHealth;
+            base.Awake();
             CurrentFeed = maxFeed;
-            CurrentStamina = maxStamina;
+            CurrentSaturation = 0f;
         }
     }
 
@@ -46,14 +48,26 @@ public class PlayerStats : MonoBehaviour
         NotifyAll();
     }
 
-    private void Update()
+    protected override void Update()
     {
         if (IsDead) return;
-        HandleHunger();
+
+        if (useMana)
+            RegenerateMana(Time.deltaTime);
+
+        HandleHungerAndSaturation();
+        HandleHealthRegeneration();
     }
 
-    private void HandleHunger()
+    private void HandleHungerAndSaturation()
     {
+        if (CurrentSaturation > 0f)
+        {
+            CurrentSaturation = Mathf.Max(0f, CurrentSaturation - saturationDrainPerSecond * Time.deltaTime);
+            OnSaturationChanged?.Invoke(CurrentSaturation, maxSaturation);
+            return;
+        }
+
         if (CurrentFeed > 0f)
         {
             CurrentFeed = Mathf.Max(0f, CurrentFeed - feedDrainPerSecond * Time.deltaTime);
@@ -61,45 +75,91 @@ public class PlayerStats : MonoBehaviour
         }
         else
         {
-            TakeDamage(starvationDamagePerSecond * Time.deltaTime);
+            TakeDirectDamage(starvationDamagePerSecond * Time.deltaTime);
         }
     }
 
-    public bool TrySpendStamina(float amount)
+    private void HandleHealthRegeneration()
     {
-        if (CurrentStamina < amount) return false;
+        if (CurrentHealth >= maxHealth) return;
 
-        CurrentStamina = Mathf.Max(0f, CurrentStamina - amount);
-        OnStaminaChanged?.Invoke(CurrentStamina, maxStamina);
-        return true;
+        // 1. Якщо є насичення — швидка регенерація за рахунок насичення
+        if (CurrentSaturation > 0f)
+        {
+            float healAmount = baseHealthRegenPerSecond * RegenCoefficient * Time.deltaTime;
+            CurrentHealth = Mathf.Min(maxHealth, CurrentHealth + healAmount);
+            NotifyHealthChanged(CurrentHealth, maxHealth);
+            return;
+        }
+
+        // 2. Якщо насичення 0, але є запас голоду — повільно лікуємось за рахунок голоду
+        if (CurrentFeed > minFeedForHealing)
+        {
+            float maxPossibleHeal = maxHealth - CurrentHealth;
+            float healAmount = Mathf.Min(maxPossibleHeal, baseHealthRegenPerSecond * Time.deltaTime);
+
+            float feedNeeded = healAmount * hungerCostPerHpHealed;
+            float availableFeed = CurrentFeed - minFeedForHealing;
+
+            if (feedNeeded > availableFeed)
+            {
+                feedNeeded = availableFeed;
+                healAmount = feedNeeded / hungerCostPerHpHealed;
+            }
+
+            if (healAmount > 0f)
+            {
+                CurrentHealth = Mathf.Min(maxHealth, CurrentHealth + healAmount);
+                CurrentFeed = Mathf.Max(minFeedForHealing, CurrentFeed - feedNeeded);
+
+                NotifyHealthChanged(CurrentHealth, maxHealth);
+                OnFeedChanged?.Invoke(CurrentFeed, maxFeed);
+            }
+        }
     }
 
     public void RegenerateStamina(float multiplier = 1f)
     {
-        if (CurrentStamina >= maxStamina) return;
-
-        CurrentStamina = Mathf.Min(maxStamina, CurrentStamina + staminaRegenPerSecond * multiplier * Time.deltaTime);
-        OnStaminaChanged?.Invoke(CurrentStamina, maxStamina);
+        base.RegenerateStamina(Time.deltaTime * multiplier * RegenCoefficient);
     }
 
-    public void Eat(float amount)
+    public bool Eat(float amount)
     {
-        if (IsDead || amount <= 0f) return;
+        if (IsDead || amount <= 0f) return false;
+        if (CurrentFeed >= maxFeed) return false;
 
-        CurrentFeed = Mathf.Min(maxFeed, CurrentFeed + amount);
+        float totalAfterEat = CurrentFeed + amount;
+        if (totalAfterEat > maxFeed)
+        {
+            float overflow = totalAfterEat - maxFeed;
+            CurrentFeed = maxFeed;
+            CurrentSaturation = Mathf.Min(maxSaturation, CurrentSaturation + overflow);
+        }
+        else
+        {
+            CurrentFeed = totalAfterEat;
+        }
+
         OnFeedChanged?.Invoke(CurrentFeed, maxFeed);
+        OnSaturationChanged?.Invoke(CurrentSaturation, maxSaturation);
+        return true;
     }
 
     public void TakeDamage(float damage)
     {
+        TakeDamage(damage, null);
+    }
+
+    public void TakeDirectDamage(float damage)
+    {
         if (IsDead || damage <= 0f) return;
 
         CurrentHealth = Mathf.Max(0f, CurrentHealth - damage);
-        OnHealthChanged?.Invoke(CurrentHealth, maxHealth);
+        NotifyHealthChanged(CurrentHealth, maxHealth);
 
         if (CurrentHealth <= 0f)
         {
-            OnDied?.Invoke();
+            HandleDeath();
         }
     }
 
@@ -110,6 +170,7 @@ public class PlayerStats : MonoBehaviour
         float safeHealth = health <= 0f ? maxHealth : health;
         CurrentHealth = Mathf.Clamp(safeHealth, 1f, maxHealth);
         CurrentFeed = Mathf.Clamp(feed, 0f, maxFeed);
+        CurrentSaturation = 0f;
         CurrentStamina = Mathf.Clamp(stamina, 0f, maxStamina);
 
         if (TryGetComponent(out PlayerMovement movement))
@@ -122,8 +183,9 @@ public class PlayerStats : MonoBehaviour
 
     private void NotifyAll()
     {
-        OnHealthChanged?.Invoke(CurrentHealth, maxHealth);
+        NotifyHealthChanged(CurrentHealth, maxHealth);
         OnFeedChanged?.Invoke(CurrentFeed, maxFeed);
-        OnStaminaChanged?.Invoke(CurrentStamina, maxStamina);
+        OnSaturationChanged?.Invoke(CurrentSaturation, maxSaturation);
+        NotifyStaminaChanged(CurrentStamina, maxStamina);
     }
 }

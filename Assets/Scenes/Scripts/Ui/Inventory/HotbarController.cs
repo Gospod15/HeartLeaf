@@ -23,10 +23,37 @@ public class HotbarController : MonoBehaviour
 
     private int selectedHotbarSlot = 0;
     private const int HOTBAR_START_INDEX = 8;
+    private PlayerStats cachedPlayerStats;
+    private InventorySlot[] hotbarInventorySlots;
 
     private void Awake()
     {
         if (instance == null) instance = this;
+        SetupHotbarSlotComponents();
+    }
+
+    private void SetupHotbarSlotComponents()
+    {
+        if (slotBackgrounds == null) return;
+
+        hotbarInventorySlots = new InventorySlot[slotBackgrounds.Length];
+        for (int i = 0; i < slotBackgrounds.Length; i++)
+        {
+            if (slotBackgrounds[i] == null) continue;
+
+            InventorySlot invSlot = slotBackgrounds[i].GetComponent<InventorySlot>();
+            if (invSlot == null)
+                invSlot = slotBackgrounds[i].gameObject.AddComponent<InventorySlot>();
+
+            invSlot.slotIndex = HOTBAR_START_INDEX + i;
+            if (slotIcons != null && i < slotIcons.Length)
+                invSlot.iconComponent = slotIcons[i];
+            if (slotAmountTexts != null && i < slotAmountTexts.Length)
+                invSlot.amountText = slotAmountTexts[i];
+
+            slotBackgrounds[i].raycastTarget = true;
+            hotbarInventorySlots[i] = invSlot;
+        }
     }
 
     private void OnEnable()
@@ -43,6 +70,8 @@ public class HotbarController : MonoBehaviour
     {
         if (toolController == null)
             toolController = FindFirstObjectByType<ToolController>();
+
+        cachedPlayerStats = FindFirstObjectByType<PlayerStats>();
 
         if (InventoryManager.instance != null)
         {
@@ -62,12 +91,45 @@ public class HotbarController : MonoBehaviour
     private void Update()
     {
         if (UIManager.Instance != null && UIManager.Instance.IsGameplayInputBlocked) return;
-        if (Keyboard.current == null) return;
 
-        if (Keyboard.current.digit1Key.wasPressedThisFrame) SelectSlot(0);
-        else if (Keyboard.current.digit2Key.wasPressedThisFrame) SelectSlot(1);
-        else if (Keyboard.current.digit3Key.wasPressedThisFrame) SelectSlot(2);
-        else if (Keyboard.current.digit4Key.wasPressedThisFrame) SelectSlot(3);
+        if (Keyboard.current != null)
+        {
+            if (Keyboard.current.digit1Key.wasPressedThisFrame) SelectSlot(0);
+            else if (Keyboard.current.digit2Key.wasPressedThisFrame) SelectSlot(1);
+            else if (Keyboard.current.digit3Key.wasPressedThisFrame) SelectSlot(2);
+            else if (Keyboard.current.digit4Key.wasPressedThisFrame) SelectSlot(3);
+        }
+
+        if (Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame)
+        {
+            TryEatSelectedFood();
+        }
+    }
+
+    public bool TryEatSelectedFood()
+    {
+        if (InventoryManager.instance == null) return false;
+
+        int realIndex = HOTBAR_START_INDEX + selectedHotbarSlot;
+        var slots = InventoryManager.instance.Slots;
+        if (realIndex < 0 || realIndex >= slots.Count || slots[realIndex].IsEmpty) return false;
+
+        ItemData selectedItem = slots[realIndex].item;
+        if (selectedItem == null || selectedItem.itemType != ItemType.Food || !selectedItem.isEatable)
+            return false;
+
+        if (cachedPlayerStats == null)
+            cachedPlayerStats = FindFirstObjectByType<PlayerStats>();
+
+        if (cachedPlayerStats == null || !cachedPlayerStats.Eat(selectedItem.FeedAmount))
+            return false;
+
+        InventoryManager.instance.RemoveFromSlot(realIndex, 1);
+
+        if (ItemTooltipUI.Instance != null)
+            ItemTooltipUI.Instance.Hide();
+
+        return true;
     }
 
     public void SelectSlot(int index)
@@ -105,6 +167,13 @@ public class HotbarController : MonoBehaviour
 
                 int realIndex = HOTBAR_START_INDEX + i;
                 bool hasItem = realIndex < slots.Count && !slots[realIndex].IsEmpty && slots[realIndex].item != null;
+
+                if (hotbarInventorySlots != null && i < hotbarInventorySlots.Length && hotbarInventorySlots[i] != null)
+                {
+                    hotbarInventorySlots[i].slotIndex = realIndex;
+                    hotbarInventorySlots[i].item = hasItem ? slots[realIndex].item : null;
+                    hotbarInventorySlots[i].amount = hasItem ? slots[realIndex].amount : 0;
+                }
 
                 if (hasItem)
                 {

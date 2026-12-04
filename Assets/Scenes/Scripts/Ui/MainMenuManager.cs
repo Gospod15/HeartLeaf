@@ -12,7 +12,7 @@ public class MainMenuManager : MonoBehaviour
 {
     [Header("Scenes & Save Path")]
     [SerializeField] private string gameSceneName = "MainGame";
-    [SerializeField] private string authorsSceneName = "Credits";
+    [SerializeField] private string authorsSceneName = "Authors";
     [SerializeField] private string savesFolderName = "Heartleaf";
     [SerializeField] private string savesSubfolder = "Saves";
 

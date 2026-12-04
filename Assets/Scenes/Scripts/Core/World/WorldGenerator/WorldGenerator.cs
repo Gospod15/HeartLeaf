@@ -79,6 +79,9 @@ public class WorldGenConfigData
 
     public float mineEntranceChance = 0.004f;
     public int mineDarkenRadius = 3;
+
+    public float forestOakBranchChance = 0.0045f;
+    public float forestBirchBranchChance = 0.0045f;
 }
 
 public partial class WorldGenerator : MonoBehaviour
@@ -112,6 +115,8 @@ public partial class WorldGenerator : MonoBehaviour
     public GameObject[] treePrefabs;
     public GameObject[] bushPrefabs;
     public GameObject[] rockPrefabs;
+    public GameObject oakBranchPrefab;
+    public GameObject birchBranchPrefab;
     public GameObject[] smallStonePrefabs;
     public OreSpawnConfig[] mountainOres;
     public GameObject mineEntrancePrefab;
@@ -156,6 +161,9 @@ public partial class WorldGenerator : MonoBehaviour
 
     private float mineEntranceChance = 0.004f;
     private int mineDarkenRadius = 3;
+
+    private float forestOakBranchChance = 0.0045f;
+    private float forestBirchBranchChance = 0.0045f;
 
     private readonly HashSet<Vector2Int> loadedChunks = new HashSet<Vector2Int>();
     private readonly Dictionary<Vector2Int, List<GameObject>> chunkSpawnedObjects = new Dictionary<Vector2Int, List<GameObject>>();
@@ -251,6 +259,9 @@ public partial class WorldGenerator : MonoBehaviour
 
         mineEntranceChance = cfg.mineEntranceChance;
         mineDarkenRadius = cfg.mineDarkenRadius;
+
+        forestOakBranchChance = cfg.forestOakBranchChance;
+        forestBirchBranchChance = cfg.forestBirchBranchChance;
     }
 
     private void Start()
