@@ -4,7 +4,6 @@ using UnityEngine.Tilemaps;
 
 public class GridPathfinder2D : MonoBehaviour
 {
-    [Header("Obstacles & Grid")]
     [SerializeField] private LayerMask obstacleLayer;
     [SerializeField] private float cellCheckSize = 0.42f;
     [SerializeField] private float wallClearanceOffset = 0.15f;
@@ -86,7 +85,6 @@ public class GridPathfinder2D : MonoBehaviour
     {
         Vector3 finalGoal = exactFinalTarget ?? goalWorld;
 
-        // Якщо між стартом і ціллю чиста пряма лінія без перешкод — йдемо напряму без A*
         if (HasClearDirectLine(startWorld, finalGoal, ignoredRoot))
         {
             return new List<Vector3> { finalGoal - (Vector3)colliderOffset };

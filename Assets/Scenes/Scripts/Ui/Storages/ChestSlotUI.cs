@@ -8,7 +8,6 @@ public class ChestSlotUI : MonoBehaviour,
     IPointerEnterHandler,
     IPointerExitHandler
 {
-    [Header("Slot UI Components")]
     public Image iconComponent;
     public Sprite emptySlotSprite;
     public TextMeshProUGUI amountText;

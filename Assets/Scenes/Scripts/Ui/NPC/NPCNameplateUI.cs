@@ -6,15 +6,12 @@ public class NPCNameplateUI : MonoBehaviour
 {
     public static NPCNameplateUI Instance { get; private set; }
 
-    [Header("UI Elements")]
     [SerializeField] private RectTransform nameplateRect;
     [SerializeField] private TextMeshProUGUI nameText;
 
-    [Header("Anchoring")]
     [SerializeField] private Vector3 worldOffset = new Vector3(0f, 0.35f, 0f);
     [SerializeField] private float fadeSpeed = 10f;
 
-    [Header("Highlight Colors")]
     [SerializeField] private Color normalTextColor = new Color(0.9f, 0.9f, 0.9f, 1f);
     [SerializeField] private Color highlightTextColor = new Color(1f, 0.85f, 0.35f, 1f);
 

@@ -8,7 +8,6 @@ public class DialogueManager : MonoBehaviour
 {
     public static DialogueManager Instance { get; private set; }
 
-    [Header("Text & Portrait Settings")]
     [SerializeField] private float typingSpeed = 0.025f;
     [SerializeField] private float mouthToggleInterval = 0.09f;
     [SerializeField] private DialogueUI dialogueUI;
@@ -142,7 +141,6 @@ public class DialogueManager : MonoBehaviour
         typingCoroutine = StartCoroutine(TypeTextRoutine(node.text));
     }
 
-    // Підбирає пару спрайтів (звичайний + розмовний) для поточної репліки
     private void UpdatePortraitSpritesForNode(DialogueNode node)
     {
         currentIdleSprite = currentDialogue != null ? currentDialogue.npcPortrait : null;
@@ -194,7 +192,6 @@ public class DialogueManager : MonoBehaviour
         }
     }
 
-    // Друкує текст по літерах і анімує відкриття/закриття рота
     private IEnumerator TypeTextRoutine(string fullText)
     {
         isTyping = true;
@@ -218,7 +215,6 @@ public class DialogueManager : MonoBehaviour
             {
                 dialogueUI.SetBodyText(safeText.Substring(0, i));
 
-                // Перевіряємо поточну літеру: на пробілах і розділових знаках рот закритий
                 if (i > 0 && i <= safeText.Length)
                 {
                     char currentChar = safeText[i - 1];
@@ -243,7 +239,6 @@ public class DialogueManager : MonoBehaviour
             yield return wait;
         }
 
-        // Після завершення фрази закриваємо рот
         if (dialogueUI != null)
         {
             dialogueUI.SetPortrait(currentIdleSprite);

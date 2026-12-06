@@ -1657,6 +1657,7 @@ RectTransform:
   - {fileID: 1743300276}
   - {fileID: 1690921871}
   - {fileID: 1015553013}
+  - {fileID: 445467615}
   m_Father: {fileID: 1467282114}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
@@ -4359,7 +4360,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::NPCInteractable
   npcDisplayName: Bob
   interactionPrompt: Talk
-  defaultDialogue: {fileID: 11400000, guid: 55443cd65cececf40af6a96116216177, type: 2}
+  defaultDialogue: {fileID: 11400000, guid: 7ccb76cc8fe39c446968b028b6051668, type: 2}
   facePlayerOnInteract: 1
   onDialogueAction:
     m_PersistentCalls:
@@ -5636,6 +5637,97 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 445018152}
   m_CullTransparentMesh: 1
+--- !u!1 &445467614
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 445467615}
+  - component: {fileID: 445467618}
+  - component: {fileID: 445467617}
+  - component: {fileID: 445467619}
+  m_Layer: 5
+  m_Name: PlayerPreviewImage
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &445467615
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 445467614}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 181711903}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: -193.6, y: 104.5}
+  m_SizeDelta: {x: 115, y: 160}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &445467617
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 445467614}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!222 &445467618
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 445467614}
+  m_CullTransparentMesh: 1
+--- !u!114 &445467619
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 445467614}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5aa23cdfe4ba505499cdd2c3c3c600a3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerPreviewUI
+  previewImage: {fileID: 445467617}
+  targetPlayerRenderer: {fileID: 1395200326}
+  syncFlipX: 1
 --- !u!1 &464795930
 GameObject:
   m_ObjectHideFlags: 0
@@ -17003,6 +17095,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ToolController
   groundTilemap: {fileID: 1586721032}
+  waterTilemap: {fileID: 0}
   holeCollisionTilemap: {fileID: 0}
   worldGenerator: {fileID: 1586721037}
   plantSystem: {fileID: 0}
@@ -19490,6 +19583,7 @@ GameObject:
   - component: {fileID: 1586721031}
   - component: {fileID: 1586721037}
   - component: {fileID: 1586721036}
+  - component: {fileID: 1586721038}
   m_Layer: 0
   m_Name: World
   m_TagString: Untagged
@@ -19666,10 +19760,12 @@ MonoBehaviour:
   - {fileID: 11400000, guid: fde4d0505a09e114eafe401c56f195c5, type: 2}
   - {fileID: 11400000, guid: a481b2c7ef4dc7141ae99b61ca0ca17e, type: 2}
   - {fileID: 11400000, guid: 56b577c75373de04d9007cfe99e208a1, type: 2}
+  - {fileID: 11400000, guid: 15cc5798201c8ae4aab76d88714e93d7, type: 2}
   - {fileID: 11400000, guid: 1429920b0c902e04a827b87f1f105fe0, type: 2}
   - {fileID: 11400000, guid: 8217b3aa206de9a4d86ef9fd18db9745, type: 2}
   - {fileID: 11400000, guid: 760d5478d82a3a64e9646731f037e209, type: 2}
   - {fileID: 11400000, guid: b71fa5bebb1e5ce4db3a2ce5d3408fcc, type: 2}
+  - {fileID: 11400000, guid: 91d2f140e4096614b9d9baf3da6355f2, type: 2}
   - {fileID: 11400000, guid: 9ac53af9cd626184587fa6c9912666b8, type: 2}
   - {fileID: 11400000, guid: d45990b74b22ab241a392c88d49dac98, type: 2}
   - {fileID: 11400000, guid: 4b31651c36204eb49830680e1059b04d, type: 2}
@@ -19778,6 +19874,24 @@ MonoBehaviour:
   mountainOres: []
   mineEntrancePrefab: {fileID: 7880113943053705827, guid: 58773fd6d5232da418fc4a96eeeee100, type: 3}
   mineDarkTint: {r: 0.42, g: 0.42, b: 0.5, a: 1}
+--- !u!114 &1586721038
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1586721028}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 41d7622a03992e142a8a96da91612cd6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlantPlantsScript
+  tilemap: {fileID: 1586721032}
+  TargetDirt: {fileID: 11400000, guid: 2e5a95ca80126ce46a1870ea21b3a2e7, type: 2}
+  WetDirt: {fileID: 11400000, guid: 19d794b6007ee9547933cd86c05ab14d, type: 2}
+  wateredDirtTint: {r: 0.62, g: 0.55, b: 0.5, a: 1}
+  availableCrops:
+  - {fileID: 11400000, guid: 3a8627c24ff29d845aa7c6b00424ba07, type: 2}
 --- !u!1 &1593153665
 GameObject:
   m_ObjectHideFlags: 0
@@ -21181,9 +21295,14 @@ MonoBehaviour:
     m_Bits: 512
   - serializedVersion: 2
     m_Bits: 256
+  interactablePropsLayers:
+    serializedVersion: 2
+    m_Bits: 8
   interiorZoneLayer:
     serializedVersion: 2
     m_Bits: 2048
+  npcTag: NPC
+  enemyTag: Enemy
   hideBoxSize: {x: 200, y: 200}
   hideCheckInterval: 0.2
 --- !u!1 &1727033899

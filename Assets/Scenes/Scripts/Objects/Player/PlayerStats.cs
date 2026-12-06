@@ -3,14 +3,12 @@ using UnityEngine;
 
 public class PlayerStats : CharacterEntity
 {
-    [Header("Hunger & Saturation")]
     [SerializeField] private float maxFeed = 100f;
     [SerializeField] private float maxSaturation = 50f;
     [SerializeField] private float feedDrainPerSecond = 0.35f;
     [SerializeField] private float saturationDrainPerSecond = 0.25f;
     [SerializeField] private float starvationDamagePerSecond = 1f;
 
-    [Header("Health Regeneration")]
     [SerializeField] private float baseHealthRegenPerSecond = 0.5f;
     [SerializeField] private float saturationRegenMultiplier = 2.5f;
     [SerializeField] private float minFeedForHealing = 20f;
@@ -83,7 +81,6 @@ public class PlayerStats : CharacterEntity
     {
         if (CurrentHealth >= maxHealth) return;
 
-        // 1. Якщо є насичення — швидка регенерація за рахунок насичення
         if (CurrentSaturation > 0f)
         {
             float healAmount = baseHealthRegenPerSecond * RegenCoefficient * Time.deltaTime;
@@ -92,7 +89,6 @@ public class PlayerStats : CharacterEntity
             return;
         }
 
-        // 2. Якщо насичення 0, але є запас голоду — повільно лікуємось за рахунок голоду
         if (CurrentFeed > minFeedForHealing)
         {
             float maxPossibleHeal = maxHealth - CurrentHealth;

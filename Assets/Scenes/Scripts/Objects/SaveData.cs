@@ -7,7 +7,7 @@ public class SaveData
 
     public int worldSeed;
 
-    public float[] playerPosition = new float[3]; // X, Y, Z
+    public float[] playerPosition = new float[3];
     public float currentHealth;
     public float currentFeed;
     public float currentStamina;

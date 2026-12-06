@@ -2,14 +2,12 @@ using UnityEngine;
 
 public class WorkstationInteractable : TimedInteractableBase
 {
-    [Header("Recipe Settings")]
     [SerializeField] private ItemData inputItem;
     [SerializeField] private int inputAmount = 1;
     [SerializeField] private ItemData outputItem;
     [SerializeField] private int outputAmount = 1;
     [SerializeField] private float processDuration = 3.0f;
 
-    [Header("Optional Tool Requirement")]
     [SerializeField] private bool requireSharpTool = false;
 
     public override bool CanInteract(TimedInteractionContext context)

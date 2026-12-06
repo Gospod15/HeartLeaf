@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Список емоцій для портретів NPC
 public enum DialogueEmotion
 {
     Default,
@@ -12,7 +11,6 @@ public enum DialogueEmotion
     Surprised
 }
 
-// Пара спрайтів для однієї емоції (звичайний + з відкритим ротом)
 [Serializable]
 public class EmotionPortrait
 {
@@ -21,23 +19,18 @@ public class EmotionPortrait
     public Sprite talkingSprite;
 }
 
-// Створює пункт в меню Unity щоб робити файли діалогів
 [CreateAssetMenu(fileName = "NewDialogue", menuName = "Dialogue/Conversation")]
 public class DialogueData : ScriptableObject
 {
     public string npcName;
     public Sprite npcPortrait;
 
-    [Header("Emotion Portraits")]
     public List<EmotionPortrait> emotionPortraits = new List<EmotionPortrait>();
 
-    // Список точок старту
     public List<DialogueEntryPoint> entryPoints = new List<DialogueEntryPoint>();
 
-    // Усі репліки які є в цьому діалозі
     public List<DialogueNode> nodes = new List<DialogueNode>();
 
-    // Повертає пару спрайтів для вибраної емоції
     public EmotionPortrait GetEmotionPortrait(DialogueEmotion emotion)
     {
         if (emotionPortraits != null)
@@ -50,7 +43,6 @@ public class DialogueData : ScriptableObject
                 }
             }
 
-            // Якщо потрібну емоцію не знайдено — повертаємо Default або першу зі списку
             for (int i = 0; i < emotionPortraits.Count; i++)
             {
                 if (emotionPortraits[i].emotion == DialogueEmotion.Default)
@@ -68,7 +60,6 @@ public class DialogueData : ScriptableObject
         return null;
     }
 
-    // Шукає з якої репліки почати діалог при розмові з NPC
     public DialogueNode GetStartNode()
     {
         if (entryPoints != null)
@@ -111,7 +102,6 @@ public class DialogueData : ScriptableObject
         return null;
     }
 
-    // Знаходить потрібну репліку (нод) у списку за її текстовим ID
     public DialogueNode GetNode(string nodeId)
     {
         if (string.IsNullOrEmpty(nodeId) && nodes.Count > 0)
@@ -130,7 +120,6 @@ public class DialogueData : ScriptableObject
         return null;
     }
 
-    // Бере наступну по списку репліку
     public DialogueNode GetNextSequentialNode(DialogueNode current)
     {
         if (current == null || nodes == null)
@@ -149,7 +138,6 @@ public class DialogueData : ScriptableObject
     }
 }
 
-// Налаштування однієї точки входу в діалог
 [Serializable]
 public class DialogueEntryPoint
 {
@@ -157,7 +145,6 @@ public class DialogueEntryPoint
     public List<DialogueCondition> conditions = new List<DialogueCondition>();
 }
 
-// Одна репліка NPC у діалозі
 [Serializable]
 public class DialogueNode
 {
@@ -173,7 +160,6 @@ public class DialogueNode
     public List<DialogueChoice> choices = new List<DialogueChoice>();
 }
 
-// Один варіант відповіді для гравця
 [Serializable]
 public class DialogueChoice
 {
@@ -183,7 +169,6 @@ public class DialogueChoice
     public List<DialogueCondition> conditions = new List<DialogueCondition>();
 }
 
-// Одна умова перевірки
 [Serializable]
 public class DialogueCondition
 {
@@ -193,7 +178,6 @@ public class DialogueCondition
     public int intParam = 1;
 }
 
-// Список усіх можливих типів перевірок у діалозі
 public enum ConditionType
 {
     HasFlag,

@@ -14,11 +14,8 @@ public class LootEntry
 [CreateAssetMenu(fileName = "New Chest Loot Table", menuName = "Inventory/Chest Loot Table")]
 public class ChestLootTable : ScriptableObject
 {
-    [Header("Loot Generation Settings")]
-    [Tooltip("Maximum unique items per chest, 0 means unlimited")]
     [Min(0)] public int maxUniqueDrops = 4;
 
-    [Tooltip("If checked, items are placed in random slots; if unchecked, placed sequentially from slot 0")]
     public bool scatterItemsRandomly = true;
 
     public List<LootEntry> entries = new List<LootEntry>();

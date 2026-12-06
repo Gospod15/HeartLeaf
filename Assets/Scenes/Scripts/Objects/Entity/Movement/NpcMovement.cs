@@ -14,10 +14,8 @@ public class NpcMovement : MonoBehaviour
         Fleeing
     }
 
-    [Header("AI Control")]
     public bool noAI = false;
 
-    [Header("Monster Detection & Flee")]
     [SerializeField] private float monsterDetectRadius = 7.5f;
     [SerializeField] private float safeDistanceFromMonster = 10f;
     [SerializeField] private LayerMask visionObstacleLayer;
@@ -26,29 +24,24 @@ public class NpcMovement : MonoBehaviour
     [SerializeField] private float fleeSpeedMultiplier = 1.65f;
     [SerializeField] private float hitKnockbackForce = 4.5f;
 
-    [Header("Visibility & Sorting Order")]
     [SerializeField] private int indoorSortingOrder = 4;
     [SerializeField] private int outdoorSortingOrder = 0;
 
-    [Header("Indoor Zone (Green Gizmos)")]
     public Transform house;
     public float indoorWidth = 8f;
     public float indoorHeight = 6f;
     public float indoorOffsetX = 0f;
     public float indoorOffsetY = 0f;
 
-    [Header("Outdoor Zone (Yellow Gizmos)")]
     public Transform outdoorAnchor;
     public float outdoorWidth = 10f;
     public float outdoorHeight = 8f;
     public float outdoorOffsetX = 0f;
     public float outdoorOffsetY = -6f;
 
-    [Header("Doors")]
     [SerializeField] private float doorInteractDistance = 0.75f;
     [SerializeField] private float doorExitReachDistance = 0.15f;
 
-    [Header("Schedule")]
     [Range(0f, 1f)][SerializeField] private float goOutsideChance = 0.35f;
     [SerializeField] private int minWalksBeforeExit = 2;
     [SerializeField] private int maxWalksBeforeExit = 4;
@@ -198,7 +191,6 @@ public class NpcMovement : MonoBehaviour
             motor.ApplyKnockback(awayDir * hitKnockbackForce);
         }
 
-        // Якщо NPC на вулиці і є будинок — намагаємось забігти додому, якщо двері не заблоковані зомбі
         if (!isIndoorsLocation && houseDoors.Count > 0 && TryRunHomeFromThreat())
             return;
 
@@ -215,7 +207,6 @@ public class NpcMovement : MonoBehaviour
             DoorController door = houseDoors[i];
             if (door == null || door.outsidePoint == null) continue;
 
-            // Не біжимо до дверей, якщо зомбі стоїть ближче до них, ніж сам NPC
             if (fleeThreat != null)
             {
                 float npcToDoor = Vector2.Distance(motor.FeetPosition, door.outsidePoint.position);
@@ -535,7 +526,6 @@ public class NpcMovement : MonoBehaviour
 
         if (Vector2.Distance(motor.FeetPosition, approachPos) <= doorInteractDistance)
         {
-            // Якщо NPC збирався вийти на вулицю, але там стоїть зомбі — скасовуємо вихід
             if (goingOut && IsMonsterNearPosition(activeDoor.outsidePoint.position, monsterDetectRadius))
             {
                 activeDoor = null;
@@ -704,7 +694,6 @@ public class NpcMovement : MonoBehaviour
             DoorController door = houseDoors[i];
             if (door == null || door.insidePoint == null || door.outsidePoint == null) continue;
 
-            // Не виходимо з дому, якщо біля дверей зовні є зомбі
             if (IsMonsterNearPosition(door.outsidePoint.position, monsterDetectRadius))
                 continue;
 
@@ -766,7 +755,6 @@ public class NpcMovement : MonoBehaviour
                 0f
             );
 
-            // Уникаємо точок поруч із зомбі
             if (IsMonsterNearPosition(randomPos, monsterDetectRadius * 0.8f))
                 continue;
 

@@ -6,14 +6,11 @@ using TMPro;
 [RequireComponent(typeof(CanvasGroup))]
 public class PlayerDeathUI : MonoBehaviour
 {
-    [Header("Player & Respawn Settings")]
     [SerializeField] private PlayerStats playerStats;
-    [Tooltip("Точка респавну гравця")]
     [SerializeField] private Transform respawnPoint;
     [SerializeField] private float respawnDelay = 5f;
     [SerializeField] private float screenFadeSpeed = 4f;
 
-    [Header("UI Elements")]
     [SerializeField] private Image grayOverlayImage;
     [SerializeField] private TextMeshProUGUI titleText;
     [SerializeField] private TextMeshProUGUI timerText;

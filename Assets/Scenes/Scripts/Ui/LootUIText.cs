@@ -7,24 +7,19 @@ public class LootUIText : MonoBehaviour
 {
     public static LootUIText Instance { get; private set; }
 
-    [Header("UI References")]
     [SerializeField] private TextMeshProUGUI lootTextPrefab;
     [SerializeField] private Transform spawnContainer;
 
-    [Header("Audio Settings")]
     [SerializeField] private AudioClip[] pickupSounds;
     [Range(0f, 1f)][SerializeField] private float pickupVolume = 0.8f;
     [Range(0f, 0.2f)][SerializeField] private float pitchVariation = 0.05f;
 
-    [Header("Animation Settings")]
     [SerializeField] private float moveUpDistance = 60f;
     [SerializeField] private float displayDuration = 1.6f;
     [SerializeField] private float fadeStartRatio = 0.5f;
 
-    [Header("Grouping Settings")]
     [SerializeField] private float combineWindow = 0.15f;
 
-    [Header("Rarity Colors")]
     [SerializeField] private Color commonColor = Color.white;
     [SerializeField] private Color rareColor = new Color(0.25f, 0.6f, 1f, 1f);
     [SerializeField] private Color epicColor = new Color(0.75f, 0.3f, 1f, 1f);

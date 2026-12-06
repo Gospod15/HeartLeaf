@@ -6,12 +6,10 @@ using UnityEngine.Tilemaps;
 [CreateAssetMenu(fileName = "New Shovel", menuName = "Inventory/Tools/Shovel")]
 public class ShovelItemData : TerrainToolItemData
 {
-    [Header("Shovel Hole Settings")]
     public TileBase holeTile;
     public TileBase[] diggableTiles;
     public TileBase[] blockedTiles;
 
-    [Header("Depth & Collision")]
     [Min(1)] public int maxDepth = 3;
     [Min(1)] public int collisionStartDepth = 2;
     public TileBase collisionColliderTile;

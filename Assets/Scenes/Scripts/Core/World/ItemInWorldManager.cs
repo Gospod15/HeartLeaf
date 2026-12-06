@@ -11,17 +11,14 @@ public class ItemInWorldManager : MonoBehaviour
 
     public const float DEFAULT_DESPAWN_TIME = 480f;
 
-    [Header("Info item")]
     public ItemData itemData;
     public int amount = 1;
     public int durability = -1;
     public bool isNaturalSpawn = false;
 
-    [Header("Time life (sec)")]
     [SerializeField] private float remainingLifetime = DEFAULT_DESPAWN_TIME;
     public float RemainingLifetime => remainingLifetime;
 
-    [Header("Size in the world")]
     [SerializeField] private float targetWorldSize = 0.5f;
 
     private SpriteRenderer spriteRenderer;

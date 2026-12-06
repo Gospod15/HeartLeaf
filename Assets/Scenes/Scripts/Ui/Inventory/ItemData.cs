@@ -8,18 +8,18 @@ public struct ToolUseContext
 {
     public Vector3 playerWorldPos;
     public Vector3 targetWorldPos;
+    public PlayerStats playerStats;
     public Tilemap groundTilemap;
+    public Tilemap waterTilemap;
     public Tilemap holeCollisionTilemap;
     public WorldGenerator worldGenerator;
     public PlantPlantsScript plantSystem;
     public InventoryManager inventory;
-    public PlayerStats playerStats;
 }
 
 [CreateAssetMenu(fileName = "New Item", menuName = "Inventory/Base Item")]
 public class ItemData : ScriptableObject
 {
-    [Header("Basic Properties")]
     public string itemName;
     [TextArea(2, 4)] public string description;
     public ItemRarity rarity = ItemRarity.Common;
@@ -29,11 +29,9 @@ public class ItemData : ScriptableObject
     public int maxStackSize = 30;
     public GameObject dropPrefab;
 
-    [Header("Food Settings")]
     public bool isEatable;
     public int FeedAmount;
 
-    [Header("Shop")]
     public bool CanBuy;
     public int BuyPrice;
     public bool CanSell;

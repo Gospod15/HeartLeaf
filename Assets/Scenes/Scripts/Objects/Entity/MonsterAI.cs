@@ -14,7 +14,6 @@ public class MonsterAI : MonoBehaviour
         PassingDoor
     }
 
-    [Header("Detection & Memory")]
     [SerializeField] private float aggroRadius = 7.5f;
     [SerializeField] private float loseAggroRadius = 12f;
     [SerializeField] private float memoryDuration = 9f;
@@ -23,22 +22,18 @@ public class MonsterAI : MonoBehaviour
     [SerializeField] private LayerMask targetLayers = ~0;
     [SerializeField] private string playerTag = "Player";
 
-    [Header("Melee Attack")]
     [SerializeField] private float attackRange = 1.25f;
     [SerializeField] private float chaseSpeedMultiplier = 1.3f;
     [SerializeField] private float repathInterval = 0.25f;
     [SerializeField] private float targetSwitchMargin = 0.75f;
 
-    [Header("Doors & Breaching")]
     [SerializeField] private float doorInteractDistance = 1.25f;
     [SerializeField] private float doorExitReachDistance = 0.15f;
 
-    [Header("Patrol & Loitering")]
     [SerializeField] private float patrolRadius = 4f;
     [SerializeField] private float patrolWaitMin = 1.2f;
     [SerializeField] private float patrolWaitMax = 2.8f;
 
-    [Header("Idle Ambient Audio (2D Distance)")]
     [SerializeField] private AudioSource ambientAudioSource;
     [SerializeField] private AudioClip[] idleSounds;
     [SerializeField] private Vector2 idleSoundCooldownRange = new Vector2(4f, 10f);
@@ -191,7 +186,6 @@ public class MonsterAI : MonoBehaviour
                 return floor.transform.parent != null ? floor.transform.parent : floor.transform;
         }
 
-        // Резервна перевірка по тайлам Floor_Tilemap та по точках InsidePoint дверей будинку
         DoorController[] allDoors = FindObjectsByType<DoorController>(FindObjectsSortMode.None);
         for (int i = 0; i < allDoors.Length; i++)
         {
@@ -425,7 +419,6 @@ public class MonsterAI : MonoBehaviour
         }
         else
         {
-            // Якщо гравець зачинив двері перед носом або зайшов за поріг — запам'ятовуємо його позицію за дверима
             if (wasTargetVisibleLastFrame && distance <= loseAggroRadius)
             {
                 lastKnownTargetPos = targetTransform.position;
@@ -750,7 +743,6 @@ public class MonsterAI : MonoBehaviour
 
     private void LoseTarget()
     {
-        // Залишаємо точку патрулювання там, де зомбі втратив гравця, щоб він ошивався навколо будинку/дверей
         loiterAnchor = transform.position;
 
         targetTransform = null;

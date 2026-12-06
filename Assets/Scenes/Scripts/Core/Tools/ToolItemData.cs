@@ -3,7 +3,6 @@ using UnityEngine.Tilemaps;
 
 public abstract class ToolItemData : ItemData
 {
-    [Header("Tool Stats")]
     public float baseSpeed = 1f;
     public float useRange = 2f;
     public float staminaCost = 5f;
@@ -30,7 +29,6 @@ public abstract class ToolItemData : ItemData
 
 public abstract class TerrainToolItemData : ToolItemData
 {
-    [Header("Terrain Rules")]
     [SerializeField] protected LayerMask blockingObstaclesMask;
 
     protected Tilemap GetTargetTilemap(ToolUseContext context)

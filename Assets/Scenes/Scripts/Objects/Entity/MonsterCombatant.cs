@@ -1,9 +1,7 @@
-﻿// MonsterCombatant.cs
-using UnityEngine;
+﻿using UnityEngine;
 
 public class MonsterCombatant : CharacterEntity
 {
-    [Header("Monster Combat")]
     [SerializeField] private float attackCooldown = 0.85f;
     [SerializeField] private float attackStaminaCost = 6f;
     [SerializeField] private bool destroyOnDeath = true;

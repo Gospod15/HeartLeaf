@@ -7,29 +7,23 @@ public class ItemTooltipUI : MonoBehaviour
 {
     public static ItemTooltipUI Instance { get; private set; }
 
-    [Header("Tooltip Text Fields")]
     [SerializeField] private TextMeshProUGUI titleText;
     [SerializeField] private TextMeshProUGUI rarityText;
     [SerializeField] private TextMeshProUGUI statsText;
     [SerializeField] private TextMeshProUGUI descriptionText;
 
-    [Header("Common Rarity")]
     [SerializeField] private string commonPrefix = "Common";
     [SerializeField] private Color commonColor = Color.white;
 
-    [Header("Rare Rarity")]
     [SerializeField] private string rarePrefix = "Rare";
     [SerializeField] private Color rareColor = new Color(0.2f, 0.6f, 1f, 1f);
 
-    [Header("Epic Rarity")]
     [SerializeField] private string epicPrefix = "Epic";
     [SerializeField] private Color epicColor = new Color(0.7f, 0.3f, 1f, 1f);
 
-    [Header("Legendary Rarity")]
     [SerializeField] private string legendaryPrefix = "Legendary";
     [SerializeField] private Color legendaryColor = new Color(1f, 0.75f, 0.1f, 1f);
 
-    [Header("Animation and Offset Settings")]
     [SerializeField] private float fadeSpeed = 12f;
     [SerializeField] private Vector2 cursorOffset = new Vector2(18f, -18f);
 

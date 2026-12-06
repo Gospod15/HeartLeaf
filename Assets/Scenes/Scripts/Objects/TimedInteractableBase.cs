@@ -19,17 +19,13 @@ public interface ITimedInteractable
 
 public abstract class TimedInteractableBase : MonoBehaviour, ITimedInteractable
 {
-    [Header("Base Timed Interaction")]
     [SerializeField] protected float interactionRange = 1.85f;
     [SerializeField] protected Vector3 progressBarOffset = new Vector3(0f, 0.85f, 0f);
     [SerializeField] protected bool blockPlayerMovement = true;
     [SerializeField] protected bool resetProgressOnCancel = false;
 
-    [Header("Audio")]
-    [Tooltip("Звук, який грає під час обробки (шелест куща, стукіт станка тощо)")]
     [SerializeField] protected AudioClip workingLoopClip;
     [Range(0f, 1f)][SerializeField] protected float workingLoopVolume = 0.7f;
-    [Tooltip("Звук при успішному завершенні дії")]
     [SerializeField] protected AudioClip completedClip;
     [Range(0f, 1f)][SerializeField] protected float completedVolume = 0.9f;
 

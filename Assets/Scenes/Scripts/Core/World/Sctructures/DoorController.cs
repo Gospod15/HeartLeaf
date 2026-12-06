@@ -4,37 +4,28 @@ using UnityEngine;
 [RequireComponent(typeof(BoxCollider2D))]
 public class DoorController : MonoBehaviour, IInteractable
 {
-    [Header("Visuals")]
     [SerializeField] private SpriteRenderer doorRenderer;
     [SerializeField] private Sprite closedSprite;
     [SerializeField] private Sprite openSprite;
 
-    [Header("Physics & Interaction Colliders")]
     [SerializeField] private BoxCollider2D interactionTrigger;
     [SerializeField] private BoxCollider2D blockingCollider;
 
-    [Header("Safety Check")]
     [SerializeField] private LayerMask blockerCheckMask = ~0;
 
-    [Header("NPC Navigation Points")]
-    [Tooltip("Точка перед дверима з боку вулиці")]
     public Transform outsidePoint;
-    [Tooltip("Точка всередині будинку одразу за дверима")]
     public Transform insidePoint;
 
-    [Header("Door Durability & Breaching")]
     [SerializeField] private bool canBeBreached = true;
     [SerializeField] private float maxDoorHealth = 30f;
     [SerializeField] private float hitShakeDuration = 0.14f;
     [SerializeField] private float hitShakeStrength = 0.06f;
 
-    [Header("State & Prompts")]
     [SerializeField] private bool startsOpen = false;
     [SerializeField] private string openPrompt = "Відчинити двері";
     [SerializeField] private string closePrompt = "Зачинити двері";
     [SerializeField] private string blockedPrompt = "Прохід зайнято";
 
-    [Header("2D Distance Audio")]
     [SerializeField] private AudioSource audioSource;
     [SerializeField] private AudioClip openSound;
     [SerializeField] private AudioClip closeSound;
@@ -244,7 +235,6 @@ public class DoorController : MonoBehaviour, IInteractable
     {
         isOpen = open;
 
-        // Коли гравець зачиняє двері, відновлюємо їх запас міцності
         if (!isOpen)
             currentDoorHealth = maxDoorHealth;
 

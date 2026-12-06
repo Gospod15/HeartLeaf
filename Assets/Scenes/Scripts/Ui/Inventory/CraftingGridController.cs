@@ -7,14 +7,11 @@ using TMPro;
 
 public class CraftingGridController : MonoBehaviour, IPointerClickHandler, IPointerEnterHandler, IPointerExitHandler
 {
-    [Header("Grid Settings")]
     [SerializeField] private int craftStartIndex = 12;
     [SerializeField] private int craftSlotCount = 15;
 
-    [Header("Saved Recipes (Auto-Loaded)")]
     [SerializeField] private List<CraftingRecipe> recipes = new List<CraftingRecipe>();
 
-    [Header("Result Slot UI")]
     [SerializeField] private Image resultIcon;
     [SerializeField] private TextMeshProUGUI resultAmountText;
 

@@ -4,16 +4,13 @@ public class ActionProgressBarUI : MonoBehaviour
 {
     public static ActionProgressBarUI Instance { get; private set; }
 
-    [Header("Scene SpriteRenderers")]
     [SerializeField] private SpriteRenderer backgroundRenderer;
     [SerializeField] private SpriteRenderer fillRenderer;
 
-    [Header("Player Head Positioning")]
     [SerializeField] private bool followPlayer = true;
     [SerializeField] private Vector3 playerHeadOffset = new Vector3(0f, 1.1f, 0f);
     [SerializeField] private bool addTargetCustomOffset = false;
 
-    [Header("Sorting")]
     [SerializeField] private string sortingLayerName = "Default";
     [SerializeField] private int sortingOrder = 100;
 

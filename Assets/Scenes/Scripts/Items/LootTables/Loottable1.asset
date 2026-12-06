@@ -35,3 +35,7 @@ MonoBehaviour:
     dropChance: 82
     minAmount: 2
     maxAmount: 6
+  - item: {fileID: 11400000, guid: f6fc4622e7691244889ef013c473d6ef, type: 2}
+    dropChance: 51.1
+    minAmount: 2
+    maxAmount: 6

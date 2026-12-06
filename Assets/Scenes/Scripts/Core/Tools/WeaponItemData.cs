@@ -3,7 +3,6 @@
 [CreateAssetMenu(fileName = "New Weapon", menuName = "Inventory/Weapons/Weapon")]
 public class WeaponItemData : ToolItemData
 {
-    [Header("Weapon Stats")]
     public float baseDamage = 10f;
     public bool isSharp = true;
     public bool isRanged = false;

@@ -7,32 +7,22 @@ public class ScreenOverlayController : MonoBehaviour
 {
     public static ScreenOverlayController Instance { get; private set; }
 
-    [Header("Sorting Layers & Order")]
-    [Tooltip("Below house floor (2), above ground (-1) and water (0)")]
     [SerializeField] private int interiorSortingOrder = 1;
-    [Tooltip("Above roofs (11) and walls (3), below UI")]
     [SerializeField] private int debuffSortingOrder = 25;
 
-    [Header("Overlay Colors")]
-    [Tooltip("Background color outside the house when player is indoors")]
     [SerializeField] private Color interiorColor = Color.black;
-    [Tooltip("Default tint color for combat debuffs if no custom tint is passed")]
     [SerializeField] private Color defaultDebuffColor = Color.black;
 
-    [Header("Default Settings")]
     [SerializeField] private float defaultFadeDuration = 0.25f;
 
-    [Header("Exterior Ambient Audio")]
-    [Tooltip("Sources of outdoor ambient sounds (wind, birds, etc.) to mute while indoors")]
     [SerializeField] private AudioSource[] exteriorAmbientSources;
-    [Tooltip("Multiplier for exterior ambient volume when indoors (0 = completely muted)")]
     [Range(0f, 1f)][SerializeField] private float indoorExteriorVolumeMultiplier = 0f;
 
-    [Header("Exterior Props Hiding")]
-    [Tooltip("Layers of exterior props (e.g. Organica) to hide while indoors")]
     [SerializeField] private LayerMask[] exteriorPropsLayers;
-    [Tooltip("Layer of the house interior trigger zone so NPCs inside the house stay visible")]
+    [SerializeField] private LayerMask interactablePropsLayers;
     [SerializeField] private LayerMask interiorZoneLayer;
+    [SerializeField] private string npcTag = "NPC";
+    [SerializeField] private string enemyTag = "Enemy";
     [SerializeField] private Vector2 hideBoxSize = new Vector2(50f, 35f);
     [SerializeField] private float hideCheckInterval = 0.2f;
 
@@ -203,7 +193,6 @@ public class ScreenOverlayController : MonoBehaviour
         }
     }
 
-    // combat mechanics
     public void ApplyTimedDebuff(float intensityAlpha, float duration, float fadeSpeed = 0.2f, Color? tint = null)
     {
         if (debuffTimerCoroutine != null)
@@ -335,6 +324,23 @@ public class ScreenOverlayController : MonoBehaviour
         }
     }
 
+    private void HideRenderersOnObject(Transform root)
+    {
+        if (root == null) return;
+
+        SpriteRenderer[] renderers = root.GetComponentsInChildren<SpriteRenderer>(true);
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            SpriteRenderer sr = renderers[i];
+            if (sr != null && sr.enabled)
+            {
+                sr.enabled = false;
+                if (!hiddenRenderers.Contains(sr))
+                    hiddenRenderers.Add(sr);
+            }
+        }
+    }
+
     private void HidePropsInCameraView()
     {
         Vector2 center = transform.parent != null ? (Vector2)transform.parent.position : (Vector2)transform.position;
@@ -345,39 +351,75 @@ public class ScreenOverlayController : MonoBehaviour
             foreach (var hit in hits)
             {
                 if (hit == null) continue;
-                if (hit.GetComponentInParent<NPCInteractable>() != null || hit.GetComponentInParent<NpcMovement>() != null)
-                    continue;
+                if (IsCharacterTagged(hit.transform)) continue;
 
-                SpriteRenderer sr = hit.GetComponentInParent<SpriteRenderer>();
-                if (sr != null && sr.enabled)
-                {
-                    sr.enabled = false;
-                    hiddenRenderers.Add(sr);
-                }
+                Transform targetRoot = hit.transform.parent != null && hit.transform.parent.GetComponent<WorldObject>() != null
+                    ? hit.transform.parent
+                    : hit.transform;
+
+                HideRenderersOnObject(targetRoot);
             }
         }
 
-        NPCInteractable[] allNpcs = FindObjectsByType<NPCInteractable>(FindObjectsSortMode.None);
+        if (interactablePropsLayers.value != 0)
+        {
+            Collider2D[] interactHits = Physics2D.OverlapBoxAll(center, hideBoxSize, 0f, interactablePropsLayers);
+            foreach (var hit in interactHits)
+            {
+                if (hit == null) continue;
+                if (IsCharacterTagged(hit.transform)) continue;
+
+                WorldObject worldObj = hit.GetComponentInParent<WorldObject>();
+                Transform targetRoot = worldObj != null ? worldObj.transform : hit.transform;
+
+                if (IsPointInsideAnyInterior(targetRoot.position))
+                    continue;
+
+                HideRenderersOnObject(targetRoot);
+            }
+        }
+
+        UpdateTaggedEntitiesVisibility(npcTag, center);
+        UpdateTaggedEntitiesVisibility(enemyTag, center);
+    }
+
+    private void UpdateTaggedEntitiesVisibility(string tagName, Vector2 center)
+    {
+        if (string.IsNullOrEmpty(tagName)) return;
+
+        GameObject[] entities;
+        try
+        {
+            entities = GameObject.FindGameObjectsWithTag(tagName);
+        }
+        catch
+        {
+            return;
+        }
+
         Vector2 halfBox = hideBoxSize * 0.5f;
 
-        for (int i = 0; i < allNpcs.Length; i++)
+        for (int i = 0; i < entities.Length; i++)
         {
-            NPCInteractable npc = allNpcs[i];
-            if (npc == null) continue;
+            GameObject entity = entities[i];
+            if (entity == null) continue;
 
-            Vector2 npcPos = npc.transform.position;
-            if (Mathf.Abs(npcPos.x - center.x) > halfBox.x || Mathf.Abs(npcPos.y - center.y) > halfBox.y)
+            Transform entityRoot = FindTaggedRoot(entity.transform, tagName);
+            Collider2D col = entityRoot.GetComponent<Collider2D>();
+            Vector2 pos = col != null ? (Vector2)col.bounds.center : (Vector2)entityRoot.position;
+
+            if (Mathf.Abs(pos.x - center.x) > halfBox.x || Mathf.Abs(pos.y - center.y) > halfBox.y)
                 continue;
 
-            bool isNpcIndoors = IsPointInsideAnyInterior(npcPos);
+            bool isIndoors = IsPointInsideAnyInterior(pos);
 
-            SpriteRenderer[] npcRenderers = npc.GetComponentsInChildren<SpriteRenderer>(true);
-            for (int r = 0; r < npcRenderers.Length; r++)
+            SpriteRenderer[] renderers = entityRoot.GetComponentsInChildren<SpriteRenderer>(true);
+            for (int r = 0; r < renderers.Length; r++)
             {
-                SpriteRenderer sr = npcRenderers[r];
+                SpriteRenderer sr = renderers[r];
                 if (sr == null) continue;
 
-                if (isNpcIndoors)
+                if (isIndoors)
                 {
                     if (!sr.enabled && hiddenRenderers.Contains(sr))
                     {
@@ -397,21 +439,62 @@ public class ScreenOverlayController : MonoBehaviour
 
     private bool IsPointInsideAnyInterior(Vector2 point)
     {
-        if (interiorZoneLayer.value != 0 && Physics2D.OverlapPoint(point, interiorZoneLayer) != null)
-            return true;
+        bool prevHitTriggers = Physics2D.queriesHitTriggers;
+        Physics2D.queriesHitTriggers = true;
 
-        Collider2D[] overlaps = Physics2D.OverlapPointAll(point);
-        for (int i = 0; i < overlaps.Length; i++)
+        try
         {
-            Collider2D col = overlaps[i];
-            if (col == null || !col.isTrigger) continue;
-
-            string objName = col.gameObject.name.ToLowerInvariant();
-            if (objName.Contains("interior") || objName.Contains("indoor") || objName.Contains("floor") || objName.Contains("house"))
+            if (interiorZoneLayer.value != 0 && Physics2D.OverlapPoint(point, interiorZoneLayer) != null)
                 return true;
-        }
 
+            Collider2D[] overlaps = Physics2D.OverlapPointAll(point);
+            for (int i = 0; i < overlaps.Length; i++)
+            {
+                Collider2D col = overlaps[i];
+                if (col == null || !col.isTrigger) continue;
+
+                string objName = col.gameObject.name.ToLowerInvariant();
+                if (objName.Contains("interior") || objName.Contains("indoor") || objName.Contains("floor") || objName.Contains("house") || objName.Contains("room"))
+                    return true;
+            }
+
+            return false;
+        }
+        finally
+        {
+            Physics2D.queriesHitTriggers = prevHitTriggers;
+        }
+    }
+
+    private Transform FindTaggedRoot(Transform t, string tagName)
+    {
+        Transform current = t;
+        Transform highestMatching = t;
+        while (current != null)
+        {
+            if (HasTagIgnoreCase(current.gameObject, tagName))
+                highestMatching = current;
+            current = current.parent;
+        }
+        return highestMatching;
+    }
+
+    private bool IsCharacterTagged(Transform t)
+    {
+        Transform current = t;
+        while (current != null)
+        {
+            if (HasTagIgnoreCase(current.gameObject, npcTag) || HasTagIgnoreCase(current.gameObject, enemyTag))
+                return true;
+            current = current.parent;
+        }
         return false;
+    }
+
+    private bool HasTagIgnoreCase(GameObject obj, string targetTag)
+    {
+        if (obj == null || string.IsNullOrEmpty(targetTag)) return false;
+        return string.Equals(obj.tag, targetTag, System.StringComparison.OrdinalIgnoreCase);
     }
 
     private void OnDrawGizmosSelected()

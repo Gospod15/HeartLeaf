@@ -1,4 +1,3 @@
-// EntityMotor2D.cs
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -6,12 +5,10 @@ using UnityEngine;
 [RequireComponent(typeof(Rigidbody2D))]
 public class EntityMotor2D : MonoBehaviour
 {
-    [Header("Movement Speed")]
     [SerializeField] private float moveSpeed = 2.2f;
     [SerializeField] private float waypointReachDistance = 0.08f;
     [SerializeField] private float stuckTimeThreshold = 0.35f;
 
-    [Header("Push & Knockback")]
     [SerializeField] private float playerPushSpeed = 1.2f;
     [SerializeField] private float pushDecay = 12f;
     [SerializeField] private LayerMask obstacleLayer;

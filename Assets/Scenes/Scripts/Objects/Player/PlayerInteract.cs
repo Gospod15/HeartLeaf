@@ -3,15 +3,12 @@ using UnityEngine.InputSystem;
 
 public class PlayerInteractor : MonoBehaviour
 {
-    [Header("Interaction Settings")]
     [SerializeField] private float interactionRadius = 2.0f;
     [SerializeField] private LayerMask worldItemsLayer;
     [SerializeField] private LayerMask interactablesLayer;
-    [Tooltip("Слои для длительных действий (кусты на слое органики, станки, костры и т.д.)")]
     [SerializeField] private LayerMask timedInteractablesLayer;
     [SerializeField] private bool allowHoldLeftMouseForTimed = true;
 
-    [Header("System References")]
     [SerializeField] private PlantPlantsScript plantSystem;
     [SerializeField] private Camera mainCamera;
 

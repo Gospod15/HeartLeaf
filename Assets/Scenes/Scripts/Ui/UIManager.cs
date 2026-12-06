@@ -11,7 +11,6 @@ public class UIManager : MonoBehaviour
 {
     public static UIManager Instance { get; private set; }
 
-    [Header("Panel of istruments")]
     [SerializeField] private GameObject inventoryPanel;
     [SerializeField] private GameObject hotbarPanel;
     [SerializeField] private GameObject characterPanel;
@@ -21,19 +20,15 @@ public class UIManager : MonoBehaviour
     [SerializeField] private GameObject pausePanel;
     [SerializeField] private GameObject pauseSettingsPanel;
 
-    [Header("Player Info UI")]
     [SerializeField] private TextMeshProUGUI playerNameText;
 
-    [Header("Pause Settings UI")]
     [SerializeField] private Slider masterVolumeSlider;
     [SerializeField] private Toggle fullscreenToggle;
 
-    [Header("Scenes & Save Path")]
     [SerializeField] private string mainMenuSceneName = "MainMenu";
     [SerializeField] private string savesFolderName = "Heartleaf";
     [SerializeField] private string savesSubfolder = "Saves";
 
-    [Header("Inventory position")]
     [SerializeField] private Vector2 defaultInventoryPosition = Vector2.zero;
     [SerializeField] private Vector2 chestInventoryPosition = new Vector2(261f, 78.2f);
 

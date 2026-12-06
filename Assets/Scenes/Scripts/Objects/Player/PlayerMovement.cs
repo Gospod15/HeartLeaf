@@ -4,7 +4,6 @@ using UnityEngine.InputSystem;
 [RequireComponent(typeof(Rigidbody2D), typeof(PlayerStats))]
 public class PlayerMovement : MonoBehaviour
 {
-    [Header("Speed")]
     [SerializeField] private float walkSpeed = 4f;
     [SerializeField] private float runSpeed = 7f;
     [SerializeField] private float sprintStaminaCostPerSecond = 15f;

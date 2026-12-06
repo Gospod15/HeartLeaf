@@ -9,31 +9,23 @@ public class BushInteractable : TimedInteractableBase
         StripBark
     }
 
-    [Header("Visuals")]
     [SerializeField] private SpriteRenderer bushRenderer;
     [SerializeField] private Sprite bushWithBerriesSprite;
     [SerializeField] private Sprite bushWithoutBerriesSprite;
     [SerializeField] private Sprite depletedBushSprite;
 
-    [Header("Berries Settings")]
     [SerializeField] private bool hasBerries = false;
     [SerializeField] private ItemData berryItem;
     [SerializeField] private int berryAmount = 2;
     [SerializeField] private float berryHarvestTime = 1.5f;
 
-    [Header("Bark / Bast (Лико) Settings")]
     [SerializeField] private ItemData barkItem;
-    [Tooltip("Скільки разів можна зняти лико з цього куща")]
     [SerializeField] private int maxBarkHarvests = 2;
-    [Tooltip("Скільки одиниць лика випадає за одне зрізання")]
     [SerializeField] private int barkAmountPerHarvest = 1;
     [SerializeField] private float barkHarvestTime = 2.2f;
     [SerializeField] private bool requireSharpToolForBark = true;
 
-    [Header("After Depletion")]
-    [Tooltip("Видаляти кущ зі світу, коли лико закінчиться")]
     [SerializeField] private bool destroyBushWhenDepleted = false;
-    [Tooltip("Класти предмети одразу в інвентар чи викидати на землю")]
     [SerializeField] private bool addDirectlyToInventory = true;
 
     private int remainingBarkHarvests;

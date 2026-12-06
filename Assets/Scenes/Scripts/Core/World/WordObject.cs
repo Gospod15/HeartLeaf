@@ -2,7 +2,6 @@ using UnityEngine;
 
 public class WorldObject : MonoBehaviour
 {
-    [Tooltip("Unique ID for player-built objects. Leave empty for natural trees, ores, and rocks")]
     public string objectId;
 
     [HideInInspector] public Vector2Int gridPosition;
