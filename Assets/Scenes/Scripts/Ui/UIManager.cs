@@ -73,9 +73,32 @@ public class UIManager : MonoBehaviour
         }
         Instance = this;
 
+        EnsureCanvasOverlay();
+
         if (inventoryPanel != null)
         {
             inventoryRect = inventoryPanel.GetComponent<RectTransform>();
+        }
+    }
+
+    private void EnsureCanvasOverlay()
+    {
+        Canvas rootCanvas = GetComponentInParent<Canvas>();
+        if (rootCanvas == null)
+            rootCanvas = FindFirstObjectByType<Canvas>();
+
+        if (rootCanvas != null)
+        {
+            rootCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            rootCanvas.sortingOrder = 10;
+
+            if (rootCanvas.TryGetComponent(out CanvasScaler scaler))
+            {
+                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+                scaler.referenceResolution = new Vector2(960f, 540f);
+                scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+                scaler.matchWidthOrHeight = 0f;
+            }
         }
     }
 

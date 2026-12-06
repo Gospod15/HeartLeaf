@@ -11,7 +11,8 @@ GameObject:
   - component: {fileID: 1794776761369539293}
   - component: {fileID: 570275827541556292}
   - component: {fileID: -2005767182331318188}
-  m_Layer: 9
+  - component: {fileID: 6011012767632733485}
+  m_Layer: 3
   m_Name: TX Plant with Shadow_3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -27,7 +28,7 @@ Transform:
   m_GameObject: {fileID: 613484534594631891}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -8.702, y: -0.652, z: 0}
+  m_LocalPosition: {x: -11.324358, y: 9.299918, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 0}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -137,3 +138,38 @@ BoxCollider2D:
   m_AutoTiling: 0
   m_Size: {x: 0.71875, y: 0.65625}
   m_EdgeRadius: 0
+--- !u!114 &6011012767632733485
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 613484534594631891}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e8a5c6c287260104cadccee5a9a9e43a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BushInteractable
+  interactionRange: 0.59
+  progressBarOffset: {x: 0.12, y: 0, z: 0}
+  blockPlayerMovement: 1
+  resetProgressOnCancel: 1
+  workingLoopClip: {fileID: 8300000, guid: d2cba552ef4f7994fbfb0aaaba970b06, type: 3}
+  workingLoopVolume: 0.109
+  completedClip: {fileID: 0}
+  completedVolume: 0.9
+  bushRenderer: {fileID: 0}
+  bushWithBerriesSprite: {fileID: 0}
+  bushWithoutBerriesSprite: {fileID: 0}
+  depletedBushSprite: {fileID: 0}
+  hasBerries: 0
+  berryItem: {fileID: 0}
+  berryAmount: 2
+  berryHarvestTime: 1.5
+  barkItem: {fileID: 11400000, guid: 2dff818f1e1f37f40af10175596c534c, type: 2}
+  maxBarkHarvests: 2
+  barkAmountPerHarvest: 1
+  barkHarvestTime: 1
+  requireSharpToolForBark: 1
+  destroyBushWhenDepleted: 1
+  addDirectlyToInventory: 1

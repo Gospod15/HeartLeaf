@@ -37,6 +37,11 @@ public class ToolController : MonoBehaviour
     public void Equip(ItemData item)
     {
         currentTool = item as ToolItemData;
+
+        if (TryGetComponent(out PlayerInteractor interactor))
+        {
+            interactor.SetEquippedItem(item);
+        }
     }
 
     private void TryUseEquippedTool()

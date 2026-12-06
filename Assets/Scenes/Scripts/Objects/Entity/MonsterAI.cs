@@ -1,6 +1,6 @@
-﻿// MonsterAI.cs
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Tilemaps;
 
 [RequireComponent(typeof(EntityMotor2D), typeof(GridPathfinder2D), typeof(MonsterCombatant))]
 public class MonsterAI : MonoBehaviour
@@ -17,8 +17,9 @@ public class MonsterAI : MonoBehaviour
     [Header("Detection & Memory")]
     [SerializeField] private float aggroRadius = 7.5f;
     [SerializeField] private float loseAggroRadius = 12f;
-    [SerializeField] private float memoryDuration = 5f;
+    [SerializeField] private float memoryDuration = 9f;
     [SerializeField] private LayerMask visionObstacleLayer;
+    [SerializeField] private LayerMask interiorFloorLayer;
     [SerializeField] private LayerMask targetLayers = ~0;
     [SerializeField] private string playerTag = "Player";
 
@@ -26,15 +27,16 @@ public class MonsterAI : MonoBehaviour
     [SerializeField] private float attackRange = 1.25f;
     [SerializeField] private float chaseSpeedMultiplier = 1.3f;
     [SerializeField] private float repathInterval = 0.25f;
+    [SerializeField] private float targetSwitchMargin = 0.75f;
 
     [Header("Doors & Breaching")]
-    [SerializeField] private float doorInteractDistance = 0.9f;
+    [SerializeField] private float doorInteractDistance = 1.25f;
     [SerializeField] private float doorExitReachDistance = 0.15f;
 
-    [Header("Patrol")]
+    [Header("Patrol & Loitering")]
     [SerializeField] private float patrolRadius = 4f;
-    [SerializeField] private float patrolWaitMin = 1.5f;
-    [SerializeField] private float patrolWaitMax = 3.5f;
+    [SerializeField] private float patrolWaitMin = 1.2f;
+    [SerializeField] private float patrolWaitMax = 2.8f;
 
     [Header("Idle Ambient Audio (2D Distance)")]
     [SerializeField] private AudioSource ambientAudioSource;
@@ -48,12 +50,14 @@ public class MonsterAI : MonoBehaviour
     private MonsterCombatant combatant;
 
     private MonsterState state = MonsterState.Idle;
-    private Vector3 spawnOrigin;
+    private Vector3 loiterAnchor;
     private Transform targetTransform;
     private IDamageable targetDamageable;
     private Collider2D targetCollider;
 
     private Vector3 lastKnownTargetPos;
+    private Transform lastKnownTargetHouse;
+    private bool wasTargetVisibleLastFrame = false;
     private float memoryTimer = 0f;
     private bool hasRememberedLocation = false;
     private bool investigatingLastPos = false;
@@ -77,7 +81,21 @@ public class MonsterAI : MonoBehaviour
         motor = GetComponent<EntityMotor2D>();
         pathfinder = GetComponent<GridPathfinder2D>();
         combatant = GetComponent<MonsterCombatant>();
-        spawnOrigin = transform.position;
+        loiterAnchor = transform.position;
+
+        if (interiorFloorLayer.value == 0)
+        {
+            int floorLayer = LayerMask.NameToLayer("Interior Zone Layer");
+            if (floorLayer >= 0)
+                interiorFloorLayer = 1 << floorLayer;
+        }
+
+        if (visionObstacleLayer.value == 0)
+        {
+            int wallsLayer = LayerMask.NameToLayer("Walls");
+            if (wallsLayer >= 0)
+                visionObstacleLayer = 1 << wallsLayer;
+        }
 
         SetupAmbientAudio();
     }
@@ -129,7 +147,9 @@ public class MonsterAI : MonoBehaviour
         {
             targetScanTimer = 0.25f;
             if (state == MonsterState.Idle || state == MonsterState.Patrol)
-                TryAcquireNearestTarget();
+                TryAcquireNearestTarget(allowSwitch: false);
+            else if (state == MonsterState.Chase)
+                TryAcquireNearestTarget(allowSwitch: true);
         }
 
         switch (state)
@@ -156,6 +176,52 @@ public class MonsterAI : MonoBehaviour
                     StartPatrol();
                 break;
         }
+    }
+
+    private Transform GetHouseAt(Vector2 worldPos)
+    {
+        if (interiorFloorLayer.value != 0)
+        {
+            bool prevQueries = Physics2D.queriesHitTriggers;
+            Physics2D.queriesHitTriggers = true;
+            Collider2D floor = Physics2D.OverlapPoint(worldPos, interiorFloorLayer);
+            Physics2D.queriesHitTriggers = prevQueries;
+
+            if (floor != null)
+                return floor.transform.parent != null ? floor.transform.parent : floor.transform;
+        }
+
+        // Резервна перевірка по тайлам Floor_Tilemap та по точках InsidePoint дверей будинку
+        DoorController[] allDoors = FindObjectsByType<DoorController>(FindObjectsSortMode.None);
+        for (int i = 0; i < allDoors.Length; i++)
+        {
+            DoorController door = allDoors[i];
+            if (door == null || door.insidePoint == null) continue;
+
+            Transform houseRoot = door.transform.parent;
+            if (houseRoot == null) continue;
+
+            Tilemap[] tilemaps = houseRoot.GetComponentsInChildren<Tilemap>(true);
+            for (int t = 0; t < tilemaps.Length; t++)
+            {
+                if (tilemaps[t] == null) continue;
+                if (!tilemaps[t].name.ToLower().Contains("floor")) continue;
+
+                Vector3Int cell = tilemaps[t].WorldToCell(worldPos);
+                if (tilemaps[t].HasTile(cell))
+                    return houseRoot;
+            }
+
+            if (Vector2.Distance(worldPos, door.insidePoint.position) <= 1.25f)
+                return houseRoot;
+        }
+
+        return null;
+    }
+
+    private bool IsInsideHouse(Vector2 worldPos)
+    {
+        return GetHouseAt(worldPos) != null;
     }
 
     private void UpdateIdleAmbientAudio()
@@ -212,6 +278,9 @@ public class MonsterAI : MonoBehaviour
         targetDamageable = dmg;
         targetCollider = target.GetComponentInChildren<Collider2D>();
         lastKnownTargetPos = target.position;
+        lastKnownTargetHouse = GetHouseAt(target.position);
+        loiterAnchor = lastKnownTargetPos;
+        wasTargetVisibleLastFrame = true;
         hasRememberedLocation = true;
         investigatingLastPos = false;
         memoryTimer = memoryDuration;
@@ -221,7 +290,7 @@ public class MonsterAI : MonoBehaviour
         repathTimer = 0f;
     }
 
-    private void TryAcquireNearestTarget()
+    private void TryAcquireNearestTarget(bool allowSwitch)
     {
         ContactFilter2D filter = new ContactFilter2D();
         filter.useTriggers = true;
@@ -263,9 +332,23 @@ public class MonsterAI : MonoBehaviour
             }
         }
 
-        if (bestTarget != null && bestTransform != null)
+        if (bestTarget == null || bestTransform == null) return;
+
+        if (!allowSwitch || targetTransform == null)
         {
             SetTarget(bestTransform, bestTarget);
+            return;
+        }
+
+        if (bestTransform != targetTransform)
+        {
+            bool currentVisible = HasLineOfSight(targetTransform);
+            float currentDist = GetDistanceToTarget();
+
+            if (!currentVisible || bestDist + targetSwitchMargin < currentDist)
+            {
+                SetTarget(bestTransform, bestTarget);
+            }
         }
     }
 
@@ -333,20 +416,47 @@ public class MonsterAI : MonoBehaviour
         if (canSee)
         {
             lastKnownTargetPos = targetTransform.position;
+            lastKnownTargetHouse = GetHouseAt(targetTransform.position);
+            loiterAnchor = lastKnownTargetPos;
+            wasTargetVisibleLastFrame = true;
             hasRememberedLocation = true;
             investigatingLastPos = false;
             memoryTimer = memoryDuration;
         }
         else
         {
+            // Якщо гравець зачинив двері перед носом або зайшов за поріг — запам'ятовуємо його позицію за дверима
+            if (wasTargetVisibleLastFrame && distance <= loseAggroRadius)
+            {
+                lastKnownTargetPos = targetTransform.position;
+                lastKnownTargetHouse = GetHouseAt(targetTransform.position);
+                if (lastKnownTargetHouse == null)
+                {
+                    DoorController nearDoor = FindDoorNearPosition(targetTransform.position, 2.2f);
+                    if (nearDoor != null && nearDoor.transform.parent != null)
+                    {
+                        lastKnownTargetHouse = nearDoor.transform.parent;
+                        if (nearDoor.insidePoint != null)
+                            lastKnownTargetPos = nearDoor.insidePoint.position;
+                    }
+                }
+                loiterAnchor = lastKnownTargetPos;
+                hasRememberedLocation = true;
+                memoryTimer = memoryDuration;
+            }
+            wasTargetVisibleLastFrame = false;
+
             memoryTimer -= Time.deltaTime;
-            if (memoryTimer <= 0f || distance > loseAggroRadius * 1.4f)
+            if (memoryTimer <= 0f || distance > loseAggroRadius * 1.5f)
             {
                 LoseTarget();
                 return;
             }
 
-            if (hasRememberedLocation && Vector2.Distance(motor.FeetPosition, lastKnownTargetPos) <= 0.65f)
+            Transform monsterHouse = GetHouseAt(motor.FeetPosition);
+            bool needDoorTransition = monsterHouse != lastKnownTargetHouse;
+
+            if (!needDoorTransition && hasRememberedLocation && Vector2.Distance(motor.FeetPosition, lastKnownTargetPos) <= 0.65f)
             {
                 LoseTarget();
                 return;
@@ -364,8 +474,9 @@ public class MonsterAI : MonoBehaviour
         }
 
         Vector3 destination = canSee ? targetTransform.position : lastKnownTargetPos;
+        Transform goalHouse = canSee ? GetHouseAt(targetTransform.position) : lastKnownTargetHouse;
 
-        DoorController doorInWay = FindRelevantDoorInWay(destination);
+        DoorController doorInWay = FindRelevantDoorInWay(goalHouse);
         if (doorInWay != null)
         {
             if (doorInWay.IsOpen)
@@ -384,44 +495,75 @@ public class MonsterAI : MonoBehaviour
         if (repathTimer <= 0f || !motor.IsMoving)
         {
             repathTimer = repathInterval;
-            BuildSmartPathTo(destination);
+            BuildSmartPathTo(destination, goalHouse);
         }
     }
 
-    private void BuildSmartPathTo(Vector3 destination)
+    private DoorController FindDoorNearPosition(Vector2 pos, float radius)
     {
-        DoorController crossingDoor = FindDoorSeparatingMonsterAndGoal(destination);
-        if (crossingDoor != null)
+        DoorController[] allDoors = FindObjectsByType<DoorController>(FindObjectsSortMode.None);
+        DoorController best = null;
+        float bestDist = radius;
+
+        for (int i = 0; i < allDoors.Length; i++)
         {
-            Transform approachPoint = GetClosestDoorSide(crossingDoor, out _);
-            Collider2D doorCol = crossingDoor.BlockingCollider != null
-                ? crossingDoor.BlockingCollider
-                : crossingDoor.GetComponentInChildren<Collider2D>();
-
-            if (Vector2.Distance(motor.FeetPosition, approachPoint.position) <= doorInteractDistance)
+            DoorController d = allDoors[i];
+            if (d == null) continue;
+            float dist = Vector2.Distance(pos, d.transform.position);
+            if (dist < bestDist)
             {
-                if (crossingDoor.IsOpen)
-                    BeginPassingThroughDoor(crossingDoor);
-                else if (hasRememberedLocation)
-                    BeginBreachingDoor(crossingDoor);
-                return;
+                bestDist = dist;
+                best = d;
             }
+        }
 
-            List<Vector3> pathToDoor = pathfinder.FindPath(
-                motor.FeetPosition,
-                approachPoint.position,
-                motor.ColliderOffset,
-                ignoredRoot: doorCol,
-                exactFinalTarget: approachPoint.position,
-                allowHouseInterior: true
-            );
+        return best;
+    }
 
-            if (pathToDoor != null && pathToDoor.Count > 0)
+    private void BuildSmartPathTo(Vector3 destination, Transform goalHouse)
+    {
+        Transform monsterHouse = GetHouseAt(motor.FeetPosition);
+        bool differentInteriorState = monsterHouse != goalHouse;
+
+        if (differentInteriorState)
+        {
+            DoorController crossingDoor = FindDoorForHouseTransition(monsterHouse, goalHouse, destination);
+            if (crossingDoor != null)
             {
-                targetDoor = crossingDoor;
-                motor.SetIgnoredObstacle(doorCol);
-                motor.SetPath(pathToDoor, chaseSpeedMultiplier);
-                return;
+                Transform approachPoint = monsterHouse == null ? crossingDoor.outsidePoint : crossingDoor.insidePoint;
+                Collider2D doorCol = crossingDoor.BlockingCollider != null
+                    ? crossingDoor.BlockingCollider
+                    : crossingDoor.GetComponentInChildren<Collider2D>();
+
+                float distToApproach = Vector2.Distance(motor.FeetPosition, approachPoint.position);
+                float distToDoor = Vector2.Distance(motor.FeetPosition, crossingDoor.transform.position);
+
+                if (distToApproach <= doorInteractDistance || distToDoor <= doorInteractDistance)
+                {
+                    if (crossingDoor.IsOpen)
+                        BeginPassingThroughDoor(crossingDoor);
+                    else if (hasRememberedLocation)
+                        BeginBreachingDoor(crossingDoor);
+                    return;
+                }
+
+                Vector3 walkableApproach = FindWalkableNear(approachPoint.position, doorCol, monsterHouse != null);
+                List<Vector3> pathToDoor = pathfinder.FindPath(
+                    motor.FeetPosition,
+                    walkableApproach,
+                    motor.ColliderOffset,
+                    ignoredRoot: doorCol,
+                    exactFinalTarget: walkableApproach,
+                    allowHouseInterior: monsterHouse != null
+                );
+
+                if (pathToDoor != null && pathToDoor.Count > 0)
+                {
+                    targetDoor = crossingDoor;
+                    motor.SetIgnoredObstacle(doorCol);
+                    motor.SetPath(pathToDoor, chaseSpeedMultiplier);
+                    return;
+                }
             }
         }
 
@@ -429,7 +571,7 @@ public class MonsterAI : MonoBehaviour
             motor.FeetPosition,
             destination,
             motor.ColliderOffset,
-            allowHouseInterior: true
+            allowHouseInterior: monsterHouse != null
         );
 
         if (path != null && path.Count > 0)
@@ -445,25 +587,53 @@ public class MonsterAI : MonoBehaviour
             motor.Stop();
     }
 
-    private DoorController FindRelevantDoorInWay(Vector3 goalPos)
+    private Vector3 FindWalkableNear(Vector3 origin, Collider2D ignoredRoot, bool allowHouseInterior)
     {
-        Collider2D[] hits = Physics2D.OverlapCircleAll(motor.FeetPosition, doorInteractDistance);
-        for (int i = 0; i < hits.Length; i++)
+        Vector3Int centerCell = pathfinder.WorldToCell(origin);
+        if (pathfinder.IsCellWalkable(centerCell, gameObject, ignoredRoot, allowHouseInterior))
+            return origin;
+
+        for (int r = 1; r <= 2; r++)
         {
-            DoorController door = hits[i].GetComponentInParent<DoorController>();
+            for (int dx = -r; dx <= r; dx++)
+            {
+                for (int dy = -r; dy <= r; dy++)
+                {
+                    Vector3Int c = new Vector3Int(centerCell.x + dx, centerCell.y + dy, 0);
+                    if (pathfinder.IsCellWalkable(c, gameObject, ignoredRoot, allowHouseInterior))
+                        return pathfinder.CellToWorldCenter(c);
+                }
+            }
+        }
+
+        return origin;
+    }
+
+    private DoorController FindRelevantDoorInWay(Transform goalHouse)
+    {
+        Transform monsterHouse = GetHouseAt(motor.FeetPosition);
+        if (monsterHouse == goalHouse) return null;
+
+        DoorController[] allDoors = FindObjectsByType<DoorController>(FindObjectsSortMode.None);
+        for (int i = 0; i < allDoors.Length; i++)
+        {
+            DoorController door = allDoors[i];
             if (door == null || door.outsidePoint == null || door.insidePoint == null) continue;
+            if (door == lastPassedDoor && doorReuseCooldown > 0f) continue;
+            if (!DoesDoorConnectHouses(door, monsterHouse, goalHouse)) continue;
 
-            if (door == lastPassedDoor && doorReuseCooldown > 0f)
-                continue;
+            Transform approachPoint = monsterHouse == null ? door.outsidePoint : door.insidePoint;
+            float distToDoor = Vector2.Distance(motor.FeetPosition, door.transform.position);
+            float distToApproach = Vector2.Distance(motor.FeetPosition, approachPoint.position);
 
-            if (IsGoalOnOppositeSideOfDoor(door, goalPos))
+            if (distToDoor <= doorInteractDistance || distToApproach <= doorInteractDistance)
                 return door;
         }
 
         return null;
     }
 
-    private DoorController FindDoorSeparatingMonsterAndGoal(Vector3 goalPos)
+    private DoorController FindDoorForHouseTransition(Transform monsterHouse, Transform goalHouse, Vector3 goalPos)
     {
         DoorController[] allDoors = FindObjectsByType<DoorController>(FindObjectsSortMode.None);
         DoorController best = null;
@@ -475,7 +645,7 @@ public class MonsterAI : MonoBehaviour
             if (door == null || door.outsidePoint == null || door.insidePoint == null) continue;
             if (door == lastPassedDoor && doorReuseCooldown > 0f) continue;
 
-            if (!IsGoalOnOppositeSideOfDoor(door, goalPos))
+            if (!DoesDoorConnectHouses(door, monsterHouse, goalHouse))
                 continue;
 
             float score = Vector2.Distance(motor.FeetPosition, door.transform.position) +
@@ -491,45 +661,27 @@ public class MonsterAI : MonoBehaviour
         return best;
     }
 
-    private bool IsGoalOnOppositeSideOfDoor(DoorController door, Vector3 goalPos)
+    private bool DoesDoorConnectHouses(DoorController door, Transform monsterHouse, Transform goalHouse)
     {
-        Vector2 doorCenter = door.transform.position;
-        Vector2 doorNormal = ((Vector2)door.insidePoint.position - (Vector2)door.outsidePoint.position).normalized;
-        if (doorNormal.sqrMagnitude < 0.01f)
-            doorNormal = Vector2.down;
+        Transform doorHouse = door.transform.parent != null ? door.transform.parent : GetHouseAt(door.insidePoint.position);
 
-        float monsterSide = Vector2.Dot(motor.FeetPosition - doorCenter, doorNormal);
-        float goalSide = Vector2.Dot((Vector2)goalPos - doorCenter, doorNormal);
+        if (monsterHouse == null && goalHouse != null)
+            return doorHouse == goalHouse;
 
-        return (monsterSide > 0f && goalSide <= 0f) || (monsterSide <= 0f && goalSide > 0f);
-    }
+        if (monsterHouse != null && goalHouse == null)
+            return doorHouse == monsterHouse;
 
-    private Transform GetClosestDoorSide(DoorController door, out Transform oppositeSide)
-    {
-        Vector2 doorCenter = door.transform.position;
-        Vector2 doorNormal = ((Vector2)door.insidePoint.position - (Vector2)door.outsidePoint.position).normalized;
-        if (doorNormal.sqrMagnitude < 0.01f)
-            doorNormal = Vector2.down;
+        if (monsterHouse != null && goalHouse != null)
+            return doorHouse == monsterHouse || doorHouse == goalHouse;
 
-        float monsterSide = Vector2.Dot(motor.FeetPosition - doorCenter, doorNormal);
-
-        if (monsterSide <= 0f)
-        {
-            oppositeSide = door.insidePoint;
-            return door.outsidePoint;
-        }
-        else
-        {
-            oppositeSide = door.outsidePoint;
-            return door.insidePoint;
-        }
+        return false;
     }
 
     private void BeginPassingThroughDoor(DoorController door)
     {
         targetDoor = door;
-        GetClosestDoorSide(door, out Transform exitPoint);
-        doorExitTarget = exitPoint.position;
+        bool goingInside = !IsInsideHouse(motor.FeetPosition);
+        doorExitTarget = goingInside ? door.insidePoint.position : door.outsidePoint.position;
 
         state = MonsterState.PassingDoor;
         motor.SetSolidCollisionEnabled(false);
@@ -551,6 +703,7 @@ public class MonsterAI : MonoBehaviour
     private void BeginBreachingDoor(DoorController door)
     {
         targetDoor = door;
+        loiterAnchor = door.outsidePoint != null ? door.outsidePoint.position : transform.position;
         state = MonsterState.BreachingDoor;
         doorHitTimer = 0f;
         motor.Stop();
@@ -578,7 +731,7 @@ public class MonsterAI : MonoBehaviour
             return;
         }
 
-        if (Vector2.Distance(motor.FeetPosition, targetDoor.transform.position) > doorInteractDistance * 1.5f)
+        if (Vector2.Distance(motor.FeetPosition, targetDoor.transform.position) > doorInteractDistance * 1.6f)
         {
             state = MonsterState.Chase;
             return;
@@ -597,10 +750,15 @@ public class MonsterAI : MonoBehaviour
 
     private void LoseTarget()
     {
+        // Залишаємо точку патрулювання там, де зомбі втратив гравця, щоб він ошивався навколо будинку/дверей
+        loiterAnchor = transform.position;
+
         targetTransform = null;
         targetDamageable = null;
         targetCollider = null;
         targetDoor = null;
+        lastKnownTargetHouse = null;
+        wasTargetVisibleLastFrame = false;
         hasRememberedLocation = false;
         investigatingLastPos = false;
         memoryTimer = 0f;
@@ -617,20 +775,25 @@ public class MonsterAI : MonoBehaviour
     private void StartPatrol()
     {
         Vector3 feet = motor.FeetPosition;
+        bool currentlyInside = IsInsideHouse(feet);
+
         for (int i = 0; i < 15; i++)
         {
             Vector2 offset = Random.insideUnitCircle * patrolRadius;
-            Vector3 candidate = spawnOrigin + (Vector3)offset;
+            Vector3 candidate = loiterAnchor + (Vector3)offset;
             Vector3Int cell = pathfinder.WorldToCell(candidate);
 
-            if (!pathfinder.IsCellWalkable(cell, gameObject, allowHouseInterior: false))
+            if (IsInsideHouse(candidate) != currentlyInside)
                 continue;
 
-            List<Vector3> path = pathfinder.FindPath(feet, candidate, motor.ColliderOffset, allowHouseInterior: false);
+            if (!pathfinder.IsCellWalkable(cell, gameObject, allowHouseInterior: currentlyInside))
+                continue;
+
+            List<Vector3> path = pathfinder.FindPath(feet, candidate, motor.ColliderOffset, allowHouseInterior: currentlyInside);
             if (path != null && path.Count > 0)
             {
                 state = MonsterState.Patrol;
-                motor.SetPath(path, 1f);
+                motor.SetPath(path, 0.85f);
                 return;
             }
         }
@@ -649,7 +812,15 @@ public class MonsterAI : MonoBehaviour
 
         if (state == MonsterState.Chase && investigatingLastPos)
         {
-            LoseTarget();
+            Transform monsterHouse = GetHouseAt(motor.FeetPosition);
+            if (monsterHouse == lastKnownTargetHouse)
+            {
+                LoseTarget();
+            }
+            else
+            {
+                repathTimer = 0f;
+            }
             return;
         }
 
@@ -670,14 +841,7 @@ public class MonsterAI : MonoBehaviour
 
         if (state == MonsterState.Chase)
         {
-            if (investigatingLastPos)
-            {
-                LoseTarget();
-                return;
-            }
-
-            Vector3 destination = targetTransform != null ? targetTransform.position : lastKnownTargetPos;
-            DoorController door = FindRelevantDoorInWay(destination);
+            DoorController door = FindRelevantDoorInWay(lastKnownTargetHouse);
             if (door != null)
             {
                 if (door.IsOpen)
@@ -685,6 +849,16 @@ public class MonsterAI : MonoBehaviour
                 else if (hasRememberedLocation)
                     BeginBreachingDoor(door);
                 return;
+            }
+
+            if (investigatingLastPos)
+            {
+                Transform monsterHouse = GetHouseAt(motor.FeetPosition);
+                if (monsterHouse == lastKnownTargetHouse)
+                {
+                    LoseTarget();
+                    return;
+                }
             }
 
             repathTimer = 0.1f;
