@@ -10,6 +10,7 @@ public class DialogueManager : MonoBehaviour
 
     [SerializeField] private float typingSpeed = 0.025f;
     [SerializeField] private float mouthToggleInterval = 0.09f;
+    [SerializeField] private float reinteractCooldown = 0.2f;
     [SerializeField] private DialogueUI dialogueUI;
 
     public bool IsDialogueActive { get; private set; }
@@ -28,6 +29,8 @@ public class DialogueManager : MonoBehaviour
     private bool isTyping = false;
     private bool isShowingChoices = false;
     private int dialogueStartFrame = -1;
+    private int dialogueEndFrame = -1;
+    private float dialogueEndTime = -10f;
 
     private void Awake()
     {
@@ -37,6 +40,26 @@ public class DialogueManager : MonoBehaviour
             return;
         }
         Instance = this;
+    }
+
+    public bool CanStartDialogue()
+    {
+        if (IsDialogueActive)
+        {
+            return false;
+        }
+
+        if (Time.frameCount <= dialogueEndFrame + 1)
+        {
+            return false;
+        }
+
+        if (Time.unscaledTime - dialogueEndTime < reinteractCooldown)
+        {
+            return false;
+        }
+
+        return true;
     }
 
     private void Update()
@@ -79,7 +102,7 @@ public class DialogueManager : MonoBehaviour
 
     public void StartDialogue(DialogueData dialogue, NPCInteractable npc = null)
     {
-        if (dialogue == null || dialogue.nodes == null || dialogue.nodes.Count == 0)
+        if (!CanStartDialogue() || dialogue == null || dialogue.nodes == null || dialogue.nodes.Count == 0)
         {
             return;
         }
@@ -319,7 +342,12 @@ public class DialogueManager : MonoBehaviour
             return CustomConditionEvaluator(cond);
         }
 
-        return true;
+        if (QuestManager.Instance != null)
+        {
+            return QuestManager.Instance.EvaluateQuestCondition(cond);
+        }
+
+        return false;
     }
 
     private void OnChoiceSelected(DialogueChoice choice)
@@ -356,6 +384,8 @@ public class DialogueManager : MonoBehaviour
         IsDialogueActive = false;
         isTyping = false;
         isShowingChoices = false;
+        dialogueEndFrame = Time.frameCount;
+        dialogueEndTime = Time.unscaledTime;
         currentDialogue = null;
         currentNode = null;
         currentNPC = null;

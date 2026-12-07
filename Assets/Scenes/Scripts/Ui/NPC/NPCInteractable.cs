@@ -51,7 +51,7 @@ public class NPCInteractable : MonoBehaviour, IInteractable
         {
             return false;
         }
-        return !DialogueManager.Instance.IsDialogueActive;
+        return DialogueManager.Instance.CanStartDialogue();
     }
 
     public void Interact(GameObject interactor)

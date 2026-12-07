@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9c57c43e67be4141a49096ebdb590cc, type: 3}
+  m_Name: TreeChop
+  m_EditorClassIdentifier: Assembly-CSharp::QuestData
+  questId: ChopTrees
+  questTitle: ChopTrees
+  requiredItem: {fileID: 11400000, guid: a73c420bcda434641bc8f1755b11ca74, type: 2}
+  requiredAmount: 10
+  rewardItems:
+  - item: {fileID: 11400000, guid: a481b2c7ef4dc7141ae99b61ca0ca17e, type: 2}
+    amount: 16
