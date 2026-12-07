@@ -2,7 +2,6 @@
 
 public class NpcCombatant : CharacterEntity
 {
-    [Header("NPC References")]
     [SerializeField] private NpcMovement npcMovement;
     [SerializeField] private NPCInteractable npcInteractable;
 

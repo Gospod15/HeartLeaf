@@ -3,10 +3,8 @@ using UnityEngine;
 [RequireComponent(typeof(Camera))]
 public class PreGameCameraSurfer : MonoBehaviour
 {
-    [Header("References")]
     [SerializeField] private WorldGenerator worldGenerator;
 
-    [Header("Smooth Surfing Settings")]
     [SerializeField] private float moveSpeed = 1.6f;
     [SerializeField] private float turnSmoothness = 0.8f;
     [SerializeField] private float wanderRadius = 40f;

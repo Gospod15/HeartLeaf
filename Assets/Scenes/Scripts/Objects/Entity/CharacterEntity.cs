@@ -15,17 +15,14 @@ public interface IDamageable
 [Serializable]
 public class CharacterLoadout
 {
-    [Header("Equipped Gear")]
     public WeaponItemData weapon;
     public ArmorItemData helmet;
     public ArmorItemData chestplate;
     public ArmorItemData leggings;
 
-    [Header("Base Stats (without items)")]
     [SerializeField] private float baseFlatDefense = 0f;
     [SerializeField] private float baseUnarmedDamage = 4f;
 
-    // Підрахунок сумарного плоского захисту
     public float GetTotalFlatDefense()
     {
         float total = baseFlatDefense;
@@ -42,7 +39,6 @@ public class CharacterLoadout
         return Mathf.Max(0f, total);
     }
 
-    // Підрахунок сумарного відсоткового поглинання шкоди (до 85%)
     public float GetTotalDamageReductionPercent()
     {
         float percent = 0f;
@@ -59,7 +55,6 @@ public class CharacterLoadout
         return Mathf.Clamp(percent, 0f, 0.85f);
     }
 
-    // Шкода зброї в руках
     public float GetAttackDamage()
     {
         return weapon != null ? weapon.GetFinalDamage() : baseUnarmedDamage;
@@ -68,22 +63,18 @@ public class CharacterLoadout
 
 public abstract class CharacterEntity : MonoBehaviour, IDamageable
 {
-    [Header("Identity")]
     [SerializeField] protected string entityName = "Character";
 
-    [Header("Health")]
     [SerializeField] protected float maxHealth = 100f;
     public float CurrentHealth { get; protected set; }
     public float MaxHealth => maxHealth;
     public bool IsDead => CurrentHealth <= 0f;
 
-    [Header("Stamina")]
     [SerializeField] protected float maxStamina = 100f;
     [SerializeField] protected float staminaRegenPerSecond = 8f;
     public float CurrentStamina { get; protected set; }
     public float MaxStamina => maxStamina;
 
-    [Header("Mana (Optional)")]
     [SerializeField] protected bool useMana = false;
     [SerializeField] protected float maxMana = 50f;
     [SerializeField] protected float manaRegenPerSecond = 4f;
@@ -91,10 +82,8 @@ public abstract class CharacterEntity : MonoBehaviour, IDamageable
     public float CurrentMana { get; protected set; }
     public float MaxMana => maxMana;
 
-    [Header("Loadout")]
     [SerializeField] protected CharacterLoadout loadout = new CharacterLoadout();
 
-    [Header("Damage & Death Audio")]
     [SerializeField] protected AudioSource entityAudioSource;
     [SerializeField] protected AudioClip[] hurtSounds;
     [SerializeField] protected AudioClip[] deathSounds;
@@ -183,7 +172,6 @@ public abstract class CharacterEntity : MonoBehaviour, IDamageable
         OnManaChanged?.Invoke(CurrentMana, maxMana);
     }
 
-    // Розрахунок шкоди з урахуванням defenseCoefficient і damageReductionPercent
     public virtual void TakeDamage(float rawDamage, GameObject attacker = null)
     {
         if (IsDead || rawDamage <= 0f) return;

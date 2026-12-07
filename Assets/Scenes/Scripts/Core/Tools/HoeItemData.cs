@@ -5,7 +5,6 @@ using UnityEngine.Tilemaps;
 [CreateAssetMenu(fileName = "New Hoe", menuName = "Inventory/Tools/Hoe")]
 public class HoeItemData : TerrainToolItemData
 {
-    [Header("Hoe Settings")]
     public TileBase tilledDirtTile;
     public TileBase[] tillableTiles;
     public TileBase[] nonTillableTiles;

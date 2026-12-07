@@ -4,17 +4,12 @@ using UnityEngine.Tilemaps;
 
 public class HouseInteriorController : MonoBehaviour
 {
-    [Header("Roof + Chimneys")]
     [SerializeField] private Tilemap[] roofTilemaps;
 
-    [Header("Interior Ambient Audio (Optional)")]
-    [Tooltip("Existing AudioSource(s) inside this building (e.g., fireplace, clock)")]
     [SerializeField] private AudioSource[] interiorAudioSources;
-    [Tooltip("Optional clip to auto-play looped while inside this building")]
     [SerializeField] private AudioClip interiorAmbientClip;
     [Range(0f, 1f)][SerializeField] private float interiorClipVolume = 0.6f;
 
-    [Header("Settings")]
     [SerializeField] private float fadeDuration = 0.25f;
     [SerializeField] private string playerTag = "Player";
 

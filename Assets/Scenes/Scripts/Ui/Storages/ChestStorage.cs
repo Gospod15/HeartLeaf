@@ -11,19 +11,14 @@ public class WeightedLootTable
 
 public class ChestStorage : MonoBehaviour, IInteractable
 {
-    [Header("Chest Settings")]
     [SerializeField] private string chestId;
     [SerializeField] private string chestTitle = "Chest";
     [SerializeField] private int capacity = 12;
 
-    [Header("Loot Settings")]
-    [Tooltip("List of possible loot tables with their spawn weights/chances")]
     [SerializeField] private List<WeightedLootTable> lootTables = new List<WeightedLootTable>();
-    [Tooltip("Fallback single loot table if the list above is empty")]
     [SerializeField] private ChestLootTable lootTable;
     [SerializeField] private bool generateLootOnStart = true;
 
-    [Header("Auto Close Distance")]
     [SerializeField] private float maxOpenDistance = 3.0f;
 
     [SerializeField] private InventorySlotData[] slots;

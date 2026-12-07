@@ -40,7 +40,6 @@ public class InventoryManager : MonoBehaviour, ISaveableInventory
     public const int ARMOR_START_INDEX = 27;
     public const int ARMOR_SLOTS_COUNT = 3;
 
-    [Header("Setup inventory")]
     [SerializeField] private int capacity = 30;
 
     [SerializeField] private List<InventorySlotData> slots = new List<InventorySlotData>();
@@ -102,7 +101,6 @@ public class InventoryManager : MonoBehaviour, ISaveableInventory
             }
         }
 
-        // 2. Слоти броні (27..29)
         int armorEnd = Mathf.Min(ARMOR_START_INDEX + ARMOR_SLOTS_COUNT, slots.Count);
         for (int i = ARMOR_START_INDEX; i < armorEnd; i++)
         {
@@ -219,7 +217,7 @@ public class InventoryManager : MonoBehaviour, ISaveableInventory
         {
             if (item is not ArmorItemData armor) return false;
 
-            int armorLocalIndex = slotIndex - ARMOR_START_INDEX; // 0 Head, 1 Chest, 2 Legs
+            int armorLocalIndex = slotIndex - ARMOR_START_INDEX;
             return (int)armor.armorSlotType == armorLocalIndex;
         }
 
@@ -362,6 +360,53 @@ public class InventoryManager : MonoBehaviour, ISaveableInventory
             slots[index].Set(item, amount, durability);
 
         NotifyInventoryChanged();
+    }
+
+    public bool ReplaceEquippedItem(ItemData expectedCurrentItem, ItemData replacementItem, Vector3 dropFallbackPosition)
+    {
+        if (expectedCurrentItem == null || replacementItem == null) return false;
+
+        int targetSlotIndex = -1;
+
+        if (HotbarController.instance != null)
+        {
+            int selectedIdx = HotbarController.instance.SelectedRealSlotIndex;
+            if (IsValidIndex(selectedIdx) && !slots[selectedIdx].IsEmpty && slots[selectedIdx].item == expectedCurrentItem)
+            {
+                targetSlotIndex = selectedIdx;
+            }
+        }
+
+        if (targetSlotIndex < 0)
+        {
+            int limit = Mathf.Min(INVENTORY_SLOTS_COUNT, slots.Count);
+            for (int i = 0; i < limit; i++)
+            {
+                if (!slots[i].IsEmpty && slots[i].item == expectedCurrentItem)
+                {
+                    targetSlotIndex = i;
+                    break;
+                }
+            }
+        }
+
+        if (targetSlotIndex < 0) return false;
+
+        var slot = slots[targetSlotIndex];
+        if (slot.amount == 1)
+        {
+            slot.Set(replacementItem, 1);
+            NotifyInventoryChanged();
+            return true;
+        }
+
+        slot.amount -= 1;
+        if (!AddItem(replacementItem, 1))
+        {
+            ItemInWorldManager.SpawnDrop(replacementItem, dropFallbackPosition, 1);
+        }
+        NotifyInventoryChanged();
+        return true;
     }
 
     public void ReturnCraftingItemsToInventory()

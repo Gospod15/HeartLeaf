@@ -4,7 +4,6 @@ using UnityEngine.InputSystem;
 [RequireComponent(typeof(Rigidbody2D), typeof(PlayerStats))]
 public class PlayerMovement : MonoBehaviour
 {
-    [Header("Speed")]
     [SerializeField] private float walkSpeed = 4f;
     [SerializeField] private float runSpeed = 7f;
     [SerializeField] private float sprintStaminaCostPerSecond = 15f;
@@ -12,6 +11,7 @@ public class PlayerMovement : MonoBehaviour
     private Rigidbody2D rb;
     private Animator animator;
     private PlayerStats stats;
+    private PlayerInteractor interactor;
 
     private Vector2 movementInput;
     private float currentSpeed;
@@ -25,6 +25,7 @@ public class PlayerMovement : MonoBehaviour
         rb = GetComponent<Rigidbody2D>();
         animator = GetComponent<Animator>();
         stats = GetComponent<PlayerStats>();
+        interactor = GetComponent<PlayerInteractor>();
         currentSpeed = walkSpeed;
     }
 
@@ -43,7 +44,10 @@ public class PlayerMovement : MonoBehaviour
     {
         if (stats != null && stats.IsDead) return;
 
-        if (UIManager.Instance != null && UIManager.Instance.IsGameplayInputBlocked)
+        bool isBlockedByUI = UIManager.Instance != null && UIManager.Instance.IsGameplayInputBlocked;
+        bool isBlockedByAction = interactor != null && interactor.IsPerformingTimedAction;
+
+        if (isBlockedByUI || isBlockedByAction)
         {
             movementInput = Vector2.zero;
             UpdateAnimation();

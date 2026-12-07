@@ -9,11 +9,9 @@ public class InventoryDragController : MonoBehaviour
 {
     public static InventoryDragController Instance { get; private set; }
 
-    [Header("Cursor UI")]
     [SerializeField] private Image dragIcon;
     [SerializeField] private TextMeshProUGUI dragAmountText;
 
-    [Header("Drop Outside Settings")]
     [SerializeField] private GameObject universalDropPrefab;
     [SerializeField] private List<RectTransform> protectedPanels = new List<RectTransform>();
     [SerializeField] private Transform playerTransform;

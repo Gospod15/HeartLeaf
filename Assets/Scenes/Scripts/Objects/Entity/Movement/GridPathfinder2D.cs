@@ -1,14 +1,13 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 
 public class GridPathfinder2D : MonoBehaviour
 {
-    [Header("Obstacles & Grid")]
     [SerializeField] private LayerMask obstacleLayer;
-    [SerializeField] private float cellCheckSize = 0.45f;
-    [SerializeField] private float wallClearanceOffset = 0.25f;
-    [SerializeField] private int maxSearchNodes = 500;
+    [SerializeField] private float cellCheckSize = 0.42f;
+    [SerializeField] private float wallClearanceOffset = 0.15f;
+    [SerializeField] private int maxSearchNodes = 2500;
 
     private Tilemap groundTilemap;
 
@@ -84,6 +83,13 @@ public class GridPathfinder2D : MonoBehaviour
         Vector3? exactFinalTarget = null,
         bool allowHouseInterior = true)
     {
+        Vector3 finalGoal = exactFinalTarget ?? goalWorld;
+
+        if (HasClearDirectLine(startWorld, finalGoal, ignoredRoot))
+        {
+            return new List<Vector3> { finalGoal - (Vector3)colliderOffset };
+        }
+
         Vector3Int start = WorldToCell(startWorld);
         Vector3Int goal = WorldToCell(goalWorld);
 
@@ -112,7 +118,10 @@ public class GridPathfinder2D : MonoBehaviour
             openList.RemoveAt(bestIndex);
 
             if (current.pos == goal)
-                return ReconstructPath(current, colliderOffset, ignoredRoot, exactFinalTarget, allowHouseInterior);
+            {
+                List<Vector3> rawPath = ReconstructPath(current, colliderOffset, ignoredRoot, exactFinalTarget, allowHouseInterior);
+                return SmoothPath(startWorld, rawPath, colliderOffset, ignoredRoot);
+            }
 
             closedSet.Add(current.pos);
 
@@ -159,6 +168,58 @@ public class GridPathfinder2D : MonoBehaviour
         }
 
         return null;
+    }
+
+    private bool HasClearDirectLine(Vector3 fromFeet, Vector3 toFeet, Collider2D ignoredRoot)
+    {
+        Vector2 diff = (Vector2)toFeet - (Vector2)fromFeet;
+        float dist = diff.magnitude;
+        if (dist <= 0.08f) return true;
+
+        RaycastHit2D[] hits = Physics2D.CircleCastAll(fromFeet, cellCheckSize * 0.45f, diff.normalized, dist, obstacleLayer);
+        for (int i = 0; i < hits.Length; i++)
+        {
+            Collider2D col = hits[i].collider;
+            if (col == null || col.gameObject == gameObject || col.isTrigger)
+                continue;
+
+            if (ignoredRoot != null && (col == ignoredRoot || col.transform.IsChildOf(ignoredRoot.transform)))
+                continue;
+
+            return false;
+        }
+
+        return true;
+    }
+
+    private List<Vector3> SmoothPath(Vector3 startFeet, List<Vector3> rawPath, Vector2 colliderOffset, Collider2D ignoredRoot)
+    {
+        if (rawPath == null || rawPath.Count <= 1) return rawPath;
+
+        List<Vector3> smoothed = new List<Vector3>();
+        Vector3 currentAnchorFeet = startFeet;
+        Vector3 offset3 = colliderOffset;
+        int index = 0;
+
+        while (index < rawPath.Count)
+        {
+            int furthestVisible = index;
+            for (int probe = rawPath.Count - 1; probe > index; probe--)
+            {
+                Vector3 candidateFeet = rawPath[probe] + offset3;
+                if (HasClearDirectLine(currentAnchorFeet, candidateFeet, ignoredRoot))
+                {
+                    furthestVisible = probe;
+                    break;
+                }
+            }
+
+            smoothed.Add(rawPath[furthestVisible]);
+            currentAnchorFeet = rawPath[furthestVisible] + offset3;
+            index = furthestVisible + 1;
+        }
+
+        return smoothed;
     }
 
     private List<Vector3> ReconstructPath(

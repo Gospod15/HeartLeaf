@@ -4,13 +4,12 @@ using UnityEngine.InputSystem;
 
 public class ToolController : MonoBehaviour
 {
-    [Header("World References")]
     [SerializeField] private Tilemap groundTilemap;
+    [SerializeField] private Tilemap waterTilemap;
     [SerializeField] private Tilemap holeCollisionTilemap;
     [SerializeField] private WorldGenerator worldGenerator;
     [SerializeField] private PlantPlantsScript plantSystem;
 
-    [Header("Player References")]
     [SerializeField] private PlayerStats playerStats;
     [SerializeField] private Camera mainCamera;
 
@@ -21,6 +20,13 @@ public class ToolController : MonoBehaviour
         if (playerStats == null) playerStats = GetComponent<PlayerStats>();
         if (mainCamera == null) mainCamera = Camera.main;
         if (plantSystem == null) plantSystem = FindFirstObjectByType<PlantPlantsScript>();
+
+        if (waterTilemap == null)
+        {
+            GameObject riverObj = GameObject.Find("RiverTilemap");
+            if (riverObj != null)
+                waterTilemap = riverObj.GetComponent<Tilemap>();
+        }
     }
 
     private void Update()
@@ -37,16 +43,22 @@ public class ToolController : MonoBehaviour
     public void Equip(ItemData item)
     {
         currentTool = item as ToolItemData;
+
+        if (TryGetComponent(out PlayerInteractor interactor))
+        {
+            interactor.SetEquippedItem(item);
+        }
     }
 
     private void TryUseEquippedTool()
     {
-        if (currentTool == null || mainCamera == null) return;
+        ToolItemData toolToUse = currentTool;
+        if (toolToUse == null || mainCamera == null) return;
 
-        if (playerStats != null && playerStats.CurrentStamina < currentTool.staminaCost)
+        if (playerStats != null && playerStats.CurrentStamina < toolToUse.staminaCost)
             return;
 
-        Vector3 targetPos = GetTargetWorldPosition(currentTool.useRange);
+        Vector3 targetPos = GetTargetWorldPosition(toolToUse.useRange);
 
         WorldGenerator activeGenerator = worldGenerator != null ? worldGenerator : WorldGenerator.instance;
         Tilemap activeTilemap = groundTilemap != null
@@ -59,17 +71,18 @@ public class ToolController : MonoBehaviour
             targetWorldPos = targetPos,
             playerStats = playerStats,
             groundTilemap = activeTilemap,
+            waterTilemap = waterTilemap,
             holeCollisionTilemap = holeCollisionTilemap,
             worldGenerator = activeGenerator,
             plantSystem = plantSystem,
             inventory = InventoryManager.instance
         };
 
-        bool usedSuccessfully = currentTool.Use(context);
+        bool usedSuccessfully = toolToUse.Use(context);
 
-        if (usedSuccessfully && playerStats != null && currentTool.staminaCost > 0f)
+        if (usedSuccessfully && playerStats != null && toolToUse.staminaCost > 0f)
         {
-            playerStats.TrySpendStamina(currentTool.staminaCost);
+            playerStats.TrySpendStamina(toolToUse.staminaCost);
         }
     }
 

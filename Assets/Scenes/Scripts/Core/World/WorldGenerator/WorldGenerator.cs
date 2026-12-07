@@ -88,10 +88,8 @@ public partial class WorldGenerator : MonoBehaviour
 {
     public static WorldGenerator instance;
 
-    [Header("JSON Конфіг Генератора")]
     public TextAsset configJsonAsset;
 
-    [Header("Тайлмапи та Контейнери")]
     public Tilemap groundTilemap;
     public Tilemap riverTilemap;
     public Tilemap decorationTilemap;
@@ -101,7 +99,6 @@ public partial class WorldGenerator : MonoBehaviour
     public Transform playerTransform;
     public Camera targetCamera;
 
-    [Header("Тайли Рельєфу та Змін")]
     public TileBase waterTile;
     public TileBase sandTile;
     public TileBase baseGrassTile;
@@ -111,7 +108,6 @@ public partial class WorldGenerator : MonoBehaviour
     public Tilemap holeCollisionTilemap;
     public TileBase[] mountainTiles;
 
-    [Header("Префаби Об'єктів Світу")]
     public GameObject[] treePrefabs;
     public GameObject[] bushPrefabs;
     public GameObject[] rockPrefabs;
@@ -296,7 +292,6 @@ public partial class WorldGenerator : MonoBehaviour
         forestSeedOffset = new Vector2(prng.Next(-10000, 10000), prng.Next(-10000, 10000));
     }
     
-    //Перезавантаження
     public void InvalidateCellCache(Vector2Int cellPos) => occupiedCells.Remove(cellPos);
     public void InvalidateCellCache(Vector3Int cellPos) => occupiedCells.Remove(new Vector2Int(cellPos.x, cellPos.y));
     public void InvalidateCellCache(Vector3 worldPos)
@@ -407,6 +402,11 @@ public partial class WorldGenerator : MonoBehaviour
 
                 SpawnBiomeObjects(chunkCoord, cellPos, height, biome);
             }
+        }
+
+        if (PlantPlantsScript.Instance != null)
+        {
+            PlantPlantsScript.Instance.OnChunkLoaded(chunkCoord, chunkSize);
         }
 
         RestorePlayerPlacedObjects(chunkCoord);

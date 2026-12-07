@@ -68,6 +68,7 @@ public class WorldSaveFile
     public List<ChunkSaveData> chunks = new List<ChunkSaveData>();
     public List<DroppedItemSaveData> droppedItems = new List<DroppedItemSaveData>();
     public List<ChestSaveData> chests = new List<ChestSaveData>();
+    public List<PlantedCropSaveData> plantedCrops = new List<PlantedCropSaveData>();
 }
 
 [Serializable]
@@ -93,17 +94,14 @@ public class WorldSaveManager : MonoBehaviour
 {
     public static WorldSaveManager instance;
 
-    [Header("Save Path Settings")]
     [SerializeField] private string folderName = "Heartleaf";
     [SerializeField] private string savesSubfolder = "Saves";
     [SerializeField] private string defaultSaveName = "world_save";
     [SerializeField] private bool autoLoadOnStart = true;
 
-    [Header("Chunks and Prefabs Settings")]
     public int chunkSize = 16;
     [SerializeField] private List<PrefabEntry> buildablePrefabs = new List<PrefabEntry>();
 
-    [Header("Item Database")]
     [SerializeField] private List<ItemData> allItems = new List<ItemData>();
 
     private Dictionary<Vector2Int, Dictionary<Vector2Int, byte>> modifiedCellsByChunk = new Dictionary<Vector2Int, Dictionary<Vector2Int, byte>>();
@@ -246,6 +244,11 @@ public class WorldSaveManager : MonoBehaviour
         placedObjectsByChunk.Clear();
         pendingDroppedItems.Clear();
         savedChestsById.Clear();
+
+        if (PlantPlantsScript.Instance != null)
+        {
+            PlantPlantsScript.Instance.RestoreCropsState(null);
+        }
     }
 
     private string GetSavesDirectory()
@@ -508,6 +511,11 @@ public class WorldSaveManager : MonoBehaviour
             saveFile.chests.Add(chestData);
         }
 
+        if (PlantPlantsScript.Instance != null)
+        {
+            saveFile.plantedCrops = PlantPlantsScript.Instance.CaptureCropsState();
+        }
+
         string json = JsonUtility.ToJson(saveFile, true);
         File.WriteAllText(GetSaveFilePath(), json);
     }
@@ -601,6 +609,11 @@ public class WorldSaveManager : MonoBehaviour
             {
                 TryRestoreChest(chest);
             }
+        }
+
+        if (PlantPlantsScript.Instance != null)
+        {
+            PlantPlantsScript.Instance.RestoreCropsState(saveFile.plantedCrops);
         }
 
         return true;

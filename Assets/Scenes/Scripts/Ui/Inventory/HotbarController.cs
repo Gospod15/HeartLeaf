@@ -7,16 +7,13 @@ public class HotbarController : MonoBehaviour
 {
     public static HotbarController instance;
 
-    [Header("Main links")]
     [SerializeField] private ToolController toolController;
     [SerializeField] private Image[] slotBackgrounds;
     [SerializeField] private Image[] slotIcons;
 
-    [Header("Visible amounts")]
     [SerializeField] private TextMeshProUGUI[] slotAmountTexts;
     [SerializeField] private TextMeshProUGUI selectedItemAmountText;
 
-    [Header("Colors and selectSlots")]
     [SerializeField] private Color normalColor = new Color(1f, 1f, 1f, 0f);
     [SerializeField] private Color selectedColor = new Color(1f, 0.92f, 0.016f, 1f);
     [SerializeField] private bool hideEmptyUnselectedSlots = true;
@@ -25,6 +22,8 @@ public class HotbarController : MonoBehaviour
     private const int HOTBAR_START_INDEX = 8;
     private PlayerStats cachedPlayerStats;
     private InventorySlot[] hotbarInventorySlots;
+
+    public int SelectedRealSlotIndex => HOTBAR_START_INDEX + selectedHotbarSlot;
 
     private void Awake()
     {

@@ -6,13 +6,11 @@ using TMPro;
 
 public class DialogueUI : MonoBehaviour
 {
-    [Header("Panel & Text")]
     [SerializeField] private GameObject rootPanel;
     [SerializeField] private TextMeshProUGUI npcNameText;
     [SerializeField] private Image npcPortraitImage;
     [SerializeField] private TextMeshProUGUI dialogueBodyText;
 
-    [Header("Choices")]
     [SerializeField] private Transform choicesContainer;
     [SerializeField] private Button choiceButtonPrefab;
 
@@ -45,7 +43,6 @@ public class DialogueUI : MonoBehaviour
         SetPortrait(portrait);
     }
 
-    // Оновлює поточний спрайт портрета (для емоцій та анімації рота)
     public void SetPortrait(Sprite portrait)
     {
         if (npcPortraitImage != null)

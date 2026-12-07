@@ -8,42 +8,28 @@ public class CameraController : MonoBehaviour
 {
     public static CameraController Instance { get; private set; }
 
-    [Header("Target")]
     public Transform target;
     [SerializeField] private Vector2 baseOffset = new Vector2(0f, 0.5f);
 
-    [Header("Smooth Following")]
-    [Tooltip("Follow smoothing time (less = sharper, more = smoother)")]
     [SerializeField] private float followSmoothTime = 0.14f;
 
-    [Header("Look-Ahead")]
     [SerializeField] private float walkLookAhead = 0.7f;
     [SerializeField] private float sprintLookAhead = 1.8f;
     [SerializeField] private float lookAheadSmoothTime = 0.25f;
 
-    [Header("Pixel Perfect Smooth Zoom & Sprint")]
-    [Tooltip("Base resolution at 1.0 zoom scale")]
     [SerializeField] private Vector2Int baseReferenceResolution = new Vector2Int(960, 540);
-    [Tooltip("Starting zoom multiplier")]
     [SerializeField] private float startZoomMultiplier = 2.0f;
-    [Tooltip("Minimum multiplier (max zoom out)")]
     [SerializeField] private float minZoomMultiplier = 0.75f;
-    [Tooltip("Maximum multiplier (max zoom in)")]
     [SerializeField] private float maxZoomMultiplier = 5.0f;
-    [Tooltip("Mouse scroll sensitivity")]
     [SerializeField] private float scrollSensitivity = 0.35f;
-    [Tooltip("Zoom smoothing time")]
     [SerializeField] private float zoomSmoothTime = 0.25f;
-    [Tooltip("Zoom out amount while sprinting")]
     [SerializeField] private float sprintZoomOutMultiplier = 0.25f;
 
-    [Header("Fallback Zoom (without PixelPerfectCamera)")]
     [SerializeField] private float fallbackZoomStep = 1f;
     [SerializeField] private float fallbackMinZoom = 2.5f;
     [SerializeField] private float fallbackMaxZoom = 14f;
     [SerializeField] private float fallbackSprintBonus = 1.15f;
 
-    [Header("X-Ray")]
     public LayerMask treeLayer;
     public LayerMask bushesLayer;
     [Range(0.1f, 1f)] public float transparency = 0.5f;
@@ -125,7 +111,6 @@ public class CameraController : MonoBehaviour
             float rawScroll = Mouse.current.scroll.ReadValue().y;
             if (Mathf.Abs(rawScroll) > 0.01f)
             {
-                // Нормалізуємо значення прокрутки коліщатка
                 scrollDelta = Mathf.Sign(rawScroll);
             }
         }
@@ -134,7 +119,6 @@ public class CameraController : MonoBehaviour
         {
             if (scrollDelta != 0f)
             {
-                // Пропорційний крок для плавного зуму на будь-якій дистанції
                 float step = scrollSensitivity * Mathf.Max(0.6f, targetZoomMultiplier * 0.5f);
                 targetZoomMultiplier = Mathf.Clamp(
                     targetZoomMultiplier + scrollDelta * step,
@@ -160,7 +144,6 @@ public class CameraController : MonoBehaviour
             return;
         }
 
-        // Резервний зум, якщо PixelPerfectCamera вимкнено
         if (scrollDelta != 0f)
         {
             baseTargetOrthoSize = Mathf.Clamp(
@@ -188,7 +171,6 @@ public class CameraController : MonoBehaviour
         float aspect = (float)baseReferenceResolution.y / Mathf.Max(1, baseReferenceResolution.x);
         float safeMultiplier = Mathf.Max(0.1f, currentZoomMultiplier);
 
-        // Округлюємо до парного числа пікселів для збереження чіткості сітки
         int rawW = Mathf.RoundToInt(baseReferenceResolution.x / safeMultiplier);
         int finalW = Mathf.Clamp(rawW / 2 * 2, 160, 1920);
         int finalH = Mathf.Clamp(Mathf.RoundToInt(finalW * aspect) / 2 * 2, 90, 1080);

@@ -5,7 +5,6 @@ public class ChestUI : MonoBehaviour
 {
     public static ChestUI Instance { get; private set; }
 
-    [Header("Chest UI Panel")]
     [SerializeField] private GameObject chestPanel;
     [SerializeField] private TextMeshProUGUI titleText;
     [SerializeField] private Transform slotsParent;

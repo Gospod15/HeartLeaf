@@ -8,12 +8,10 @@ public class InventorySlot : MonoBehaviour,
     IPointerEnterHandler,
     IPointerExitHandler
 {
-    [Header("UI")]
     public Image iconComponent;
     public Sprite emptySlotSprite;
     public TextMeshProUGUI amountText;
 
-    [Header("Data info slot")]
     public ItemData item;
     public int amount;
     public int slotIndex = -1;

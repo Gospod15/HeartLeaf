@@ -4,13 +4,11 @@ using UnityEngine.Tilemaps;
 
 public class TreeScript : MonoBehaviour
 {
-    [Header("Tree Settings")]
     public float health = 3f;
     public ItemData logItem;
     public GameObject logPrefab;
     public int dropAmount = 3;
 
-    [Header("Fall Settings")]
     [SerializeField] private float fallDuration = 0.65f;
     [SerializeField] private float destroyDelayAfterFall = 0.25f;
 

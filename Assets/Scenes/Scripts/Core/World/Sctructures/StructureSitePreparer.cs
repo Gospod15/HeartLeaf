@@ -4,11 +4,9 @@ using UnityEngine.Tilemaps;
 
 public class StructureSitePreparer : MonoBehaviour
 {
-    [Header("Clearing Organics")]
     [SerializeField] private LayerMask obstaclesLayerMask;
     [SerializeField] private float clearPadding = 1.5f;
 
-    [Header("Flot dirt around house")]
     [SerializeField] private bool flattenGroundTiles = true;
     [SerializeField] private Tilemap groundTilemap;
     [SerializeField] private Tilemap riverTilemap;
@@ -18,7 +16,6 @@ public class StructureSitePreparer : MonoBehaviour
     [SerializeField] private TileBase[] sandTiles;
     [SerializeField] private TileBase[] stoneBiomeTiles;
 
-    [Header("autostart")]
     [SerializeField] private bool prepareOnStart = true;
 
     private IEnumerator Start()

@@ -6,13 +6,11 @@ public class ContextMenuController : MonoBehaviour
 {
     public static ContextMenuController Instance { get; private set; }
 
-    [Header("UI Contex menu")]
     [SerializeField] private RectTransform menuPanel;
     [SerializeField] private Vector2 cursorOffset = new Vector2(8f, 8f);
     [SerializeField] private TextMeshProUGUI itemNameText;
     [SerializeField] private TextMeshProUGUI itemPriceText;
 
-    [Header("Settings")]
     [SerializeField] private Transform playerTransform;
 
     private InventorySlot selectedSlot;

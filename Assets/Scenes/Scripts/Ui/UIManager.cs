@@ -11,7 +11,6 @@ public class UIManager : MonoBehaviour
 {
     public static UIManager Instance { get; private set; }
 
-    [Header("Panel of istruments")]
     [SerializeField] private GameObject inventoryPanel;
     [SerializeField] private GameObject hotbarPanel;
     [SerializeField] private GameObject characterPanel;
@@ -21,19 +20,15 @@ public class UIManager : MonoBehaviour
     [SerializeField] private GameObject pausePanel;
     [SerializeField] private GameObject pauseSettingsPanel;
 
-    [Header("Player Info UI")]
     [SerializeField] private TextMeshProUGUI playerNameText;
 
-    [Header("Pause Settings UI")]
     [SerializeField] private Slider masterVolumeSlider;
     [SerializeField] private Toggle fullscreenToggle;
 
-    [Header("Scenes & Save Path")]
     [SerializeField] private string mainMenuSceneName = "MainMenu";
     [SerializeField] private string savesFolderName = "Heartleaf";
     [SerializeField] private string savesSubfolder = "Saves";
 
-    [Header("Inventory position")]
     [SerializeField] private Vector2 defaultInventoryPosition = Vector2.zero;
     [SerializeField] private Vector2 chestInventoryPosition = new Vector2(261f, 78.2f);
 
@@ -73,9 +68,32 @@ public class UIManager : MonoBehaviour
         }
         Instance = this;
 
+        EnsureCanvasOverlay();
+
         if (inventoryPanel != null)
         {
             inventoryRect = inventoryPanel.GetComponent<RectTransform>();
+        }
+    }
+
+    private void EnsureCanvasOverlay()
+    {
+        Canvas rootCanvas = GetComponentInParent<Canvas>();
+        if (rootCanvas == null)
+            rootCanvas = FindFirstObjectByType<Canvas>();
+
+        if (rootCanvas != null)
+        {
+            rootCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            rootCanvas.sortingOrder = 10;
+
+            if (rootCanvas.TryGetComponent(out CanvasScaler scaler))
+            {
+                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+                scaler.referenceResolution = new Vector2(960f, 540f);
+                scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+                scaler.matchWidthOrHeight = 0f;
+            }
         }
     }
 

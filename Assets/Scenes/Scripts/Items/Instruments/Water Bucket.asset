@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9216ad0c042a92847a78e541cdd3c996, type: 3}
+  m_Name: Water Bucket
+  m_EditorClassIdentifier: Assembly-CSharp::WaterBucketItemData
+  itemName: Bucket of Water
+  description: 
+  rarity: 0
+  icon: {fileID: -1059643493, guid: dd471f1d552c3194ca37bfee6a219854, type: 3}
+  itemType: 0
+  isStackable: 1
+  maxStackSize: 2
+  dropPrefab: {fileID: 0}
+  isEatable: 0
+  FeedAmount: 0
+  CanBuy: 0
+  BuyPrice: 0
+  CanSell: 0
+  Sellprice: 0
+  baseSpeed: 1
+  useRange: 2
+  staminaCost: 5
+  blockingObstaclesMask:
+    serializedVersion: 2
+    m_Bits: 0
+  emptyBucketItem: {fileID: 11400000, guid: 15cc5798201c8ae4aab76d88714e93d7, type: 2}
+  wetDirtTile: {fileID: 11400000, guid: 19d794b6007ee9547933cd86c05ab14d, type: 2}
+  dryDirtTiles:
+  - {fileID: 11400000, guid: 2e5a95ca80126ce46a1870ea21b3a2e7, type: 2}
+  wateredTintColor: {r: 0.9056604, g: 0.42634392, b: 0.10679956, a: 1}
+  pourWaterClip: {fileID: 0}

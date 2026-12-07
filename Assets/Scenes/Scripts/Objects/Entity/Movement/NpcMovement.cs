@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+ï»¿using System.Collections.Generic;
 using UnityEngine;
 
 [RequireComponent(typeof(EntityMotor2D), typeof(GridPathfinder2D))]
@@ -14,38 +14,34 @@ public class NpcMovement : MonoBehaviour
         Fleeing
     }
 
-    [Header("AI Control")]
     public bool noAI = false;
 
-    [Header("Flee on Attack")]
+    [SerializeField] private float monsterDetectRadius = 7.5f;
+    [SerializeField] private float safeDistanceFromMonster = 10f;
+    [SerializeField] private LayerMask visionObstacleLayer;
     [SerializeField] private float fleeDuration = 5f;
     [SerializeField] private float fleeDistance = 6f;
     [SerializeField] private float fleeSpeedMultiplier = 1.65f;
     [SerializeField] private float hitKnockbackForce = 4.5f;
 
-    [Header("Visibility & Sorting Order")]
     [SerializeField] private int indoorSortingOrder = 4;
     [SerializeField] private int outdoorSortingOrder = 0;
 
-    [Header("Indoor Zone (Green Gizmos)")]
     public Transform house;
     public float indoorWidth = 8f;
     public float indoorHeight = 6f;
     public float indoorOffsetX = 0f;
     public float indoorOffsetY = 0f;
 
-    [Header("Outdoor Zone (Yellow Gizmos)")]
     public Transform outdoorAnchor;
     public float outdoorWidth = 10f;
     public float outdoorHeight = 8f;
     public float outdoorOffsetX = 0f;
     public float outdoorOffsetY = -6f;
 
-    [Header("Doors")]
     [SerializeField] private float doorInteractDistance = 0.75f;
     [SerializeField] private float doorExitReachDistance = 0.15f;
 
-    [Header("Schedule")]
     [Range(0f, 1f)][SerializeField] private float goOutsideChance = 0.35f;
     [SerializeField] private int minWalksBeforeExit = 2;
     [SerializeField] private int maxWalksBeforeExit = 4;
@@ -74,6 +70,7 @@ public class NpcMovement : MonoBehaviour
 
     private Transform fleeThreat;
     private float fleeTimer = 0f;
+    private float threatScanTimer = 0f;
 
     private float outdoorTimer = 0f;
     private int walksDoneIndoors = 0;
@@ -83,6 +80,8 @@ public class NpcMovement : MonoBehaviour
     private int walksDoneOutdoors = 0;
     private int targetWalksOutdoors = 3;
     private bool lastNoAIState = false;
+
+    private readonly Collider2D[] threatScanBuffer = new Collider2D[16];
 
     private Vector3 IndoorCenter => house != null
         ? new Vector3(house.position.x + indoorOffsetX, house.position.y + indoorOffsetY, house.position.z)
@@ -105,6 +104,13 @@ public class NpcMovement : MonoBehaviour
         pathfinder = GetComponent<GridPathfinder2D>();
         combatEntity = GetComponent<CharacterEntity>();
         spriteRenderers = GetComponentsInChildren<SpriteRenderer>(true);
+
+        if (visionObstacleLayer.value == 0)
+        {
+            int wallsLayer = LayerMask.NameToLayer("Walls");
+            if (wallsLayer >= 0)
+                visionObstacleLayer = 1 << wallsLayer;
+        }
     }
 
     private void OnEnable()
@@ -161,29 +167,92 @@ public class NpcMovement : MonoBehaviour
     {
         if (combatEntity != null && combatEntity.IsDead) return;
 
-        // ??????????? ??????, ???? NPC ??????? ??? ??? ???????
+        TriggerFleeFromThreat(attacker != null ? attacker.transform : null, applyKnockback: true);
+    }
+
+    private void TriggerFleeFromThreat(Transform threat, bool applyKnockback)
+    {
         if (DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueActive)
-        {
             DialogueManager.Instance.EndDialogue();
-        }
 
         isTalking = false;
         isWaiting = false;
         motor.SetLookDirection(Vector2.zero);
         motor.SetSolidCollisionEnabled(true);
 
-        fleeThreat = attacker != null ? attacker.transform : null;
+        fleeThreat = threat;
         fleeTimer = fleeDuration;
         currentState = NpcState.Fleeing;
 
-        if (fleeThreat != null)
+        if (applyKnockback && fleeThreat != null)
         {
             Vector2 awayDir = ((Vector2)transform.position - (Vector2)fleeThreat.position).normalized;
             if (awayDir.sqrMagnitude < 0.01f) awayDir = Random.insideUnitCircle.normalized;
             motor.ApplyKnockback(awayDir * hitKnockbackForce);
         }
 
+        if (!isIndoorsLocation && houseDoors.Count > 0 && TryRunHomeFromThreat())
+            return;
+
         PickFleeDestination();
+    }
+
+    private bool TryRunHomeFromThreat()
+    {
+        DoorController bestDoor = null;
+        float bestScore = float.MaxValue;
+
+        for (int i = 0; i < houseDoors.Count; i++)
+        {
+            DoorController door = houseDoors[i];
+            if (door == null || door.outsidePoint == null) continue;
+
+            if (fleeThreat != null)
+            {
+                float npcToDoor = Vector2.Distance(motor.FeetPosition, door.outsidePoint.position);
+                float threatToDoor = Vector2.Distance(fleeThreat.position, door.outsidePoint.position);
+                if (threatToDoor < npcToDoor * 0.85f)
+                    continue;
+            }
+
+            float dist = Vector2.Distance(motor.FeetPosition, door.outsidePoint.position);
+            if (dist < bestScore)
+            {
+                bestScore = dist;
+                bestDoor = door;
+            }
+        }
+
+        if (bestDoor == null) return false;
+
+        activeDoor = bestDoor;
+        lastUsedDoor = bestDoor;
+
+        if (Vector2.Distance(motor.FeetPosition, bestDoor.outsidePoint.position) <= doorInteractDistance)
+        {
+            BeginWalkingThroughDoor(false);
+            return true;
+        }
+
+        Collider2D doorCol = bestDoor.GetComponentInChildren<Collider2D>();
+        List<Vector3> path = pathfinder.FindPath(
+            motor.FeetPosition,
+            bestDoor.outsidePoint.position,
+            motor.ColliderOffset,
+            doorCol,
+            bestDoor.outsidePoint.position,
+            allowHouseInterior: false
+        );
+
+        if (path != null && path.Count > 0)
+        {
+            currentState = NpcState.ReturningToDoorApproach;
+            motor.SetIgnoredObstacle(doorCol);
+            motor.SetPath(path, fleeSpeedMultiplier);
+            return true;
+        }
+
+        return false;
     }
 
     private void Update()
@@ -193,7 +262,16 @@ public class NpcMovement : MonoBehaviour
 
         UpdateSortingOrder();
 
-        // ????????? ????????? ??????? (???? NPC ?? ?????)
+        if (!noAI && (combatEntity == null || !combatEntity.IsDead))
+        {
+            threatScanTimer -= Time.deltaTime;
+            if (threatScanTimer <= 0f)
+            {
+                threatScanTimer = 0.25f;
+                ScanForVisibleMonsters();
+            }
+        }
+
         if (currentState != NpcState.Fleeing && DialogueManager.Instance != null)
         {
             if (DialogueManager.Instance.IsDialogueActive && !isTalking)
@@ -212,7 +290,21 @@ public class NpcMovement : MonoBehaviour
 
         if (currentState == NpcState.Fleeing)
         {
-            fleeTimer -= Time.deltaTime;
+            if (fleeThreat != null)
+            {
+                float distToThreat = Vector2.Distance(motor.FeetPosition, fleeThreat.position);
+                if (distToThreat < monsterDetectRadius && HasLineOfSight(fleeThreat))
+                    fleeTimer = fleeDuration;
+                else if (distToThreat >= safeDistanceFromMonster)
+                    fleeTimer -= Time.deltaTime * 1.5f;
+                else
+                    fleeTimer -= Time.deltaTime;
+            }
+            else
+            {
+                fleeTimer -= Time.deltaTime;
+            }
+
             if (fleeTimer <= 0f)
             {
                 fleeThreat = null;
@@ -259,6 +351,95 @@ public class NpcMovement : MonoBehaviour
         }
     }
 
+    private void ScanForVisibleMonsters()
+    {
+        if (currentState == NpcState.WalkingThroughDoor) return;
+
+        int count = Physics2D.OverlapCircleNonAlloc(motor.FeetPosition, monsterDetectRadius, threatScanBuffer);
+        Transform nearestThreat = null;
+        float nearestDist = float.MaxValue;
+
+        for (int i = 0; i < count; i++)
+        {
+            Collider2D col = threatScanBuffer[i];
+            if (col == null || col.transform.IsChildOf(transform)) continue;
+
+            MonsterAI monster = col.GetComponentInParent<MonsterAI>();
+            if (monster == null) continue;
+
+            CharacterEntity monsterEntity = monster.GetComponent<CharacterEntity>();
+            if (monsterEntity != null && monsterEntity.IsDead) continue;
+
+            float dist = Vector2.Distance(motor.FeetPosition, monster.transform.position);
+            if (dist >= nearestDist) continue;
+
+            if (HasLineOfSight(monster.transform))
+            {
+                nearestDist = dist;
+                nearestThreat = monster.transform;
+            }
+        }
+
+        if (nearestThreat != null)
+        {
+            if (currentState == NpcState.Fleeing)
+            {
+                fleeThreat = nearestThreat;
+                fleeTimer = fleeDuration;
+            }
+            else
+            {
+                TriggerFleeFromThreat(nearestThreat, applyKnockback: false);
+            }
+        }
+    }
+
+    private bool HasLineOfSight(Transform target)
+    {
+        if (target == null) return false;
+
+        Vector2 origin = motor.FeetPosition;
+        Vector2 targetPos = target.position;
+        Vector2 dir = targetPos - origin;
+        float dist = dir.magnitude;
+        if (dist <= 0.1f) return true;
+
+        int mask = visionObstacleLayer.value != 0 ? visionObstacleLayer.value : ~0;
+        RaycastHit2D[] hits = Physics2D.RaycastAll(origin, dir.normalized, dist, mask);
+
+        for (int i = 0; i < hits.Length; i++)
+        {
+            Collider2D col = hits[i].collider;
+            if (col == null || col.isTrigger) continue;
+            if (col.transform == transform || col.transform.IsChildOf(transform)) continue;
+            if (col.transform == target || col.transform.IsChildOf(target)) continue;
+            if (col.GetComponentInParent<CharacterEntity>() != null) continue;
+
+            DoorController door = col.GetComponentInParent<DoorController>();
+            if (door != null && door.IsOpen) continue;
+
+            return false;
+        }
+
+        return true;
+    }
+
+    private bool IsMonsterNearPosition(Vector2 pos, float radius)
+    {
+        Collider2D[] hits = Physics2D.OverlapCircleAll(pos, radius);
+        for (int i = 0; i < hits.Length; i++)
+        {
+            if (hits[i] == null) continue;
+            MonsterAI monster = hits[i].GetComponentInParent<MonsterAI>();
+            if (monster == null) continue;
+
+            CharacterEntity entity = monster.GetComponent<CharacterEntity>();
+            if (entity == null || !entity.IsDead)
+                return true;
+        }
+        return false;
+    }
+
     private void PickFleeDestination()
     {
         Vector2 awayDir = fleeThreat != null
@@ -267,7 +448,6 @@ public class NpcMovement : MonoBehaviour
 
         if (awayDir.sqrMagnitude < 0.01f) awayDir = Vector2.right;
 
-        // ???? NPC ? ???? — ????? ? ????? ????; ???? ?? ?????? — ?????? ?????? ??? ?????????
         if (isIndoorsLocation && house != null)
         {
             PickZoneDestination(IndoorCenter, indoorWidth, indoorHeight, -awayDir, allowHouseInterior: true, speedMult: fleeSpeedMultiplier);
@@ -275,11 +455,14 @@ public class NpcMovement : MonoBehaviour
         }
 
         Vector3 startFeet = motor.FeetPosition;
-        for (int attempt = 0; attempt < 15; attempt++)
+        for (int attempt = 0; attempt < 20; attempt++)
         {
-            float angleOffset = Random.Range(-55f, 55f);
+            float angleOffset = Random.Range(-65f, 65f);
             Vector2 dir = Quaternion.Euler(0f, 0f, angleOffset) * awayDir;
-            Vector3 candidate = startFeet + (Vector3)(dir * Random.Range(fleeDistance * 0.6f, fleeDistance));
+            Vector3 candidate = startFeet + (Vector3)(dir * Random.Range(fleeDistance * 0.7f, fleeDistance * 1.25f));
+
+            if (fleeThreat != null && Vector2.Distance(candidate, fleeThreat.position) < monsterDetectRadius * 0.9f)
+                continue;
 
             Vector3Int targetCell = pathfinder.WorldToCell(candidate);
             if (!pathfinder.IsCellWalkable(targetCell, gameObject, allowHouseInterior: false))
@@ -342,7 +525,17 @@ public class NpcMovement : MonoBehaviour
         Vector3 approachPos = goingOut ? activeDoor.insidePoint.position : activeDoor.outsidePoint.position;
 
         if (Vector2.Distance(motor.FeetPosition, approachPos) <= doorInteractDistance)
+        {
+            if (goingOut && IsMonsterNearPosition(activeDoor.outsidePoint.position, monsterDetectRadius))
+            {
+                activeDoor = null;
+                currentState = NpcState.WanderingIndoors;
+                StartWaiting(Random.Range(minWaitTime, maxWaitTime));
+                return;
+            }
+
             BeginWalkingThroughDoor(goingOut);
+        }
     }
 
     private void BeginWalkingThroughDoor(bool goingOutside)
@@ -359,7 +552,8 @@ public class NpcMovement : MonoBehaviour
         motor.SetSolidCollisionEnabled(false);
 
         Vector3 targetPoint = goingOutside ? activeDoor.outsidePoint.position : activeDoor.insidePoint.position;
-        motor.MoveDirectTo(targetPoint - (Vector3)motor.ColliderOffset, doorExitReachDistance);
+        float speedMult = fleeThreat != null ? fleeSpeedMultiplier : 1f;
+        motor.MoveDirectTo(targetPoint - (Vector3)motor.ColliderOffset, doorExitReachDistance, speedMult);
     }
 
     private void FinishWalkingThroughDoor()
@@ -381,9 +575,18 @@ public class NpcMovement : MonoBehaviour
         {
             activeDoor = null;
             isIndoorsLocation = true;
-            currentState = NpcState.WanderingIndoors;
-            ResetIndoorCounters();
-            StartWaiting(Random.Range(minWaitTime, maxWaitTime));
+
+            if (fleeThreat != null && fleeTimer > 0f)
+            {
+                currentState = NpcState.Fleeing;
+                PickFleeDestination();
+            }
+            else
+            {
+                currentState = NpcState.WanderingIndoors;
+                ResetIndoorCounters();
+                StartWaiting(Random.Range(minWaitTime, maxWaitTime));
+            }
         }
     }
 
@@ -489,7 +692,10 @@ public class NpcMovement : MonoBehaviour
         for (int i = 0; i < houseDoors.Count; i++)
         {
             DoorController door = houseDoors[i];
-            if (door == null || door.insidePoint == null) continue;
+            if (door == null || door.insidePoint == null || door.outsidePoint == null) continue;
+
+            if (IsMonsterNearPosition(door.outsidePoint.position, monsterDetectRadius))
+                continue;
 
             Collider2D doorCol = door.GetComponentInChildren<Collider2D>();
             List<Vector3> path = pathfinder.FindPath(feet, door.insidePoint.position, motor.ColliderOffset, doorCol, door.insidePoint.position, allowHouseInterior: true);
@@ -521,11 +727,12 @@ public class NpcMovement : MonoBehaviour
         }
 
         Collider2D doorCol = activeDoor.GetComponentInChildren<Collider2D>();
+        float speedMult = fleeThreat != null ? fleeSpeedMultiplier : 1f;
         List<Vector3> path = pathfinder.FindPath(motor.FeetPosition, activeDoor.outsidePoint.position, motor.ColliderOffset, doorCol, activeDoor.outsidePoint.position, allowHouseInterior: false);
         if (path != null && path.Count > 0)
         {
             motor.SetIgnoredObstacle(doorCol);
-            motor.SetPath(path);
+            motor.SetPath(path, speedMult);
         }
         else
         {
@@ -547,6 +754,9 @@ public class NpcMovement : MonoBehaviour
                 zoneCenter.y + Random.Range(-halfH, halfH),
                 0f
             );
+
+            if (IsMonsterNearPosition(randomPos, monsterDetectRadius * 0.8f))
+                continue;
 
             if (avoidDir.sqrMagnitude > 0.01f && attempt < 15)
             {

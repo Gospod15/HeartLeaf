@@ -7,18 +7,12 @@ public class EntityHealthBarUI : MonoBehaviour
 {
     public static EntityHealthBarUI Instance { get; private set; }
 
-    [Header("UI Elements")]
     [SerializeField] private RectTransform barRootRect;
-    [Tooltip("RectTransform красной полоски, которая будет сжиматься к центру по ширине")]
     [SerializeField] private RectTransform healthFillRect;
-    [Tooltip("Текст поверх полоски хелфбара (остаток HP)")]
     [SerializeField] private TextMeshProUGUI healthText;
 
-    [Header("Text Format")]
-    [SerializeField] private bool showPercentage = false; // false = "75 / 100", true = "75%"
+    [SerializeField] private bool showPercentage = false;
 
-    [Header("Anchoring & Animation")]
-    [Tooltip("Смещение выше головы (сделай чуть выше, чем у NPCNameplateUI, чтобы не перекрывали друг друга)")]
     [SerializeField] private Vector3 worldOffset = new Vector3(0f, 0.65f, 0f);
     [SerializeField] private float fadeSpeed = 10f;
     [SerializeField] private float fillSmoothSpeed = 12f;
@@ -50,7 +44,6 @@ public class EntityHealthBarUI : MonoBehaviour
 
         if (healthFillRect != null)
         {
-            // Фиксируем Pivot в центр (0.5, 0.5), чтобы ширина сжималась симметрично к центру
             healthFillRect.pivot = new Vector2(0.5f, 0.5f);
             fullFillWidth = healthFillRect.rect.width > 0f ? healthFillRect.rect.width : healthFillRect.sizeDelta.x;
         }
@@ -144,7 +137,6 @@ public class EntityHealthBarUI : MonoBehaviour
     {
         if (healthFillRect == null) return;
 
-        // Уменьшаем ширину, а при Pivot = (0.5, 0.5) края плавно сползаются к центру
         Vector2 size = healthFillRect.sizeDelta;
         size.x = fullFillWidth * Mathf.Clamp01(ratio);
         healthFillRect.sizeDelta = size;

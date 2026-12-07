@@ -1,17 +1,30 @@
 ﻿using UnityEngine;
 
-[CreateAssetMenu(fileName = "New Seed", menuName = "Inventory/Tools/Seed")]
+[CreateAssetMenu(fileName = "New Seed", menuName = "Inventory/Farming/Seed")]
 public class SeedItemData : ToolItemData
 {
-    public override string GetTooltipStats() => "Can be planted on tilled soil";
+    public CropData cropToPlant;
+
 
     public override bool Use(ToolUseContext context)
     {
-        if (context.plantSystem == null || context.inventory == null) return false;
+        if (context.plantSystem == null || context.inventory == null || cropToPlant == null)
+            return false;
 
-        bool planted = context.plantSystem.PlantWheat(context.targetWorldPos, context.groundTilemap);
+        bool planted = context.plantSystem.PlantCrop(cropToPlant, context.targetWorldPos, context.groundTilemap);
         if (planted)
         {
+            if (HotbarController.instance != null)
+            {
+                int slotIdx = HotbarController.instance.SelectedRealSlotIndex;
+                var slots = context.inventory.Slots;
+                if (slotIdx >= 0 && slotIdx < slots.Count && slots[slotIdx].item == this)
+                {
+                    context.inventory.RemoveFromSlot(slotIdx, 1);
+                    return true;
+                }
+            }
+
             context.inventory.RemoveItem(this, 1);
             return true;
         }

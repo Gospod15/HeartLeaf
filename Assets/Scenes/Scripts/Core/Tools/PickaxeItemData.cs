@@ -5,7 +5,6 @@ using UnityEngine.Tilemaps;
 [CreateAssetMenu(fileName = "New Pickaxe", menuName = "Inventory/Tools/Pickaxe")]
 public class PickaxeItemData : ToolItemData
 {
-    [Header("Mining Settings")]
     public float baseRockDamage = 1f;
     public float hitRadius = 0.4f;
     public ItemData stoneItem;

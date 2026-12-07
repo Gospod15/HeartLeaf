@@ -3,7 +3,6 @@ using UnityEngine.Tilemaps;
 
 public class RockScript : MonoBehaviour
 {
-    [Header("Rock Settings")]
     public float health = 3f;
     public ItemData dropItem;
     public GameObject dropPrefab;

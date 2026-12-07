@@ -10,32 +10,26 @@ using TMPro;
 
 public class MainMenuManager : MonoBehaviour
 {
-    [Header("Scenes & Save Path")]
     [SerializeField] private string gameSceneName = "MainGame";
     [SerializeField] private string authorsSceneName = "Authors";
     [SerializeField] private string savesFolderName = "Heartleaf";
     [SerializeField] private string savesSubfolder = "Saves";
 
-    [Header("Panels (RectTransform)")]
     [SerializeField] private RectTransform menuPanel;
     [SerializeField] private RectTransform panelMenu;
     [SerializeField] private RectTransform settingsPanel;
 
-    [Header("Panel Slide Animation")]
     [SerializeField] private float slideDuration = 0.35f;
     [SerializeField] private float menuHiddenOffsetX = -900f;
     [SerializeField] private float subPanelHiddenOffsetY = -800f;
 
-    [Header("Saves List")]
     [SerializeField] private Transform slotsContainer;
     [SerializeField] private SaveSlotUI slotPrefab;
 
-    [Header("Create World Inputs")]
     [SerializeField] private TMP_InputField entryWorldName;
     [SerializeField] private TMP_InputField entryWorldSeed;
     [SerializeField] private TMP_InputField entryPlayerName;
 
-    [Header("Settings UI")]
     [SerializeField] private Slider masterVolumeSlider;
     [SerializeField] private Toggle fullscreenToggle;
 

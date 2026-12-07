@@ -7,13 +7,11 @@ using TMPro;
 
 public class SaveSlotUI : MonoBehaviour, IPointerClickHandler
 {
-    [Header("UI Components")]
     [SerializeField] private TextMeshProUGUI worldNameText;
     [SerializeField] private TextMeshProUGUI playerNameText;
     [SerializeField] private TextMeshProUGUI playtimeText;
     [SerializeField] private Button playButton;
 
-    [Header("Selection Colors & Bounce")]
     [SerializeField] private Color normalTitleColor = Color.white;
     [SerializeField] private Color selectedTitleColor = Color.yellow;
     [SerializeField] private float bounceScale = 1.15f;
