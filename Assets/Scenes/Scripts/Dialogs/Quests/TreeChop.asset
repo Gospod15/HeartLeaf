@@ -17,5 +17,5 @@ MonoBehaviour:
   requiredItem: {fileID: 11400000, guid: a73c420bcda434641bc8f1755b11ca74, type: 2}
   requiredAmount: 10
   rewardItems:
-  - item: {fileID: 11400000, guid: a481b2c7ef4dc7141ae99b61ca0ca17e, type: 2}
+  - item: {fileID: 11400000, guid: 4690e24557653bd44ba22cd8125051fb, type: 2}
     amount: 16

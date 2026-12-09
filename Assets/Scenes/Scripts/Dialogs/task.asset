@@ -18,6 +18,9 @@ MonoBehaviour:
   - emotion: 0
     idleSprite: {fileID: 6275290398382190764, guid: 4f8c4c96c011a8e41bcb46edb982eca6, type: 3}
     talkingSprite: {fileID: -4312496288542762272, guid: 4f8c4c96c011a8e41bcb46edb982eca6, type: 3}
+  - emotion: 0
+    idleSprite: {fileID: 6275290398382190764, guid: 4f8c4c96c011a8e41bcb46edb982eca6, type: 3}
+    talkingSprite: {fileID: -4312496288542762272, guid: 4f8c4c96c011a8e41bcb46edb982eca6, type: 3}
   entryPoints:
   - startNodeId: AfterMission
     conditions:

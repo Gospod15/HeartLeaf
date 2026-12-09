@@ -323,11 +323,13 @@ public class DialogueManager : MonoBehaviour
 
     public bool EvaluateCondition(DialogueCondition cond)
     {
+        // Якщо умова не задана, гілка діалогу доступна за замовчуванням
         if (cond == null)
         {
             return true;
         }
 
+        // Пряма перевірка наявності потрібної кількості предметів в інвентарі
         if (cond.type == ConditionType.HasItem)
         {
             if (cond.itemParam == null || InventoryManager.instance == null)
@@ -337,11 +339,13 @@ public class DialogueManager : MonoBehaviour
             return InventoryManager.instance.HasItem(cond.itemParam, cond.intParam);
         }
 
+        // Перевірка зовнішнім системам без жорсткої прив'язки
         if (CustomConditionEvaluator != null)
         {
             return CustomConditionEvaluator(cond);
         }
 
+        // Резервне звернення до менеджера квестів, якщо підписка ще не активна
         if (QuestManager.Instance != null)
         {
             return QuestManager.Instance.EvaluateQuestCondition(cond);

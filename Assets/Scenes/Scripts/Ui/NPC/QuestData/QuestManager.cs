@@ -31,7 +31,7 @@ public class QuestManager : MonoBehaviour
         }
     }
 
-    private void Awake()
+    private void Awake() // захист від дублікатів
     {
         if (Instance != null && Instance != this)
         {
@@ -73,8 +73,10 @@ public class QuestManager : MonoBehaviour
     {
         if (DialogueManager.Instance == null) return;
 
+        // Очищення попередніх підписок
         UnsubscribeFromDialogueManager();
 
+        // Збереження посилання та реєстрація обробників умов і подій діалогу
         boundDialogueManager = DialogueManager.Instance;
         boundDialogueManager.CustomConditionEvaluator = EvaluateQuestCondition;
         boundDialogueManager.OnGlobalDialogueAction += HandleDialogueAction;
@@ -93,7 +95,7 @@ public class QuestManager : MonoBehaviour
     {
         HashSet<string> loadedIds = new HashSet<string>();
 
-        for (int i = 0; i < allQuests.Count; i++)
+        for (int i = 0; i < allQuests.Count; i++) //readed
         {
             if (allQuests[i] != null && !string.IsNullOrEmpty(allQuests[i].questId))
             {
@@ -101,7 +103,7 @@ public class QuestManager : MonoBehaviour
             }
         }
 
-        QuestData[] resourceQuests = Resources.LoadAll<QuestData>("Quests");
+        QuestData[] resourceQuests = Resources.LoadAll<QuestData>("Quests"); //loaded
         for (int i = 0; i < resourceQuests.Length; i++)
         {
             QuestData q = resourceQuests[i];
@@ -112,7 +114,7 @@ public class QuestManager : MonoBehaviour
             }
         }
 
-#if UNITY_EDITOR
+#if UNITY_EDITOR // завантаження в юніті через редактор
         string[] guids = AssetDatabase.FindAssets("t:QuestData", new[] { "Assets/Scenes/Scripts/Dialogs/Quests" });
         for (int i = 0; i < guids.Length; i++)
         {
@@ -130,7 +132,7 @@ public class QuestManager : MonoBehaviour
     public QuestState GetQuestState(string questId)
     {
         if (string.IsNullOrEmpty(questId)) return QuestState.NotStarted;
-        return questStates.TryGetValue(questId, out QuestState state) ? state : QuestState.NotStarted;
+        return questStates.TryGetValue(questId, out QuestState state) ? state : QuestState.NotStarted; //отримання з словника
     }
 
     public QuestData GetQuestData(string questId)
@@ -196,21 +198,27 @@ public class QuestManager : MonoBehaviour
         return CompleteQuest(questId);
     }
 
-    public bool EvaluateQuestCondition(DialogueCondition cond)
+    public bool EvaluateQuestCondition(DialogueCondition cond) //Інкапсуляція логіки, масштабованість (questI)
     {
+        // Отримуємо назву квесту, який потрібно перевірити
         string questId = cond.stringParam;
 
+        // Визначаємо, на якому етапі зараз знаходиться гравець, щоб показати потрібну фразу NPC
         switch (cond.type)
         {
+            // Квест ще не брали пропонуємо завдання
             case ConditionType.QuestNotStarted:
                 return GetQuestState(questId) == QuestState.NotStarted;
 
+            // Квест уже взято нагадуємо, що потрібно зібрати
             case ConditionType.QuestInProgress:
                 return GetQuestState(questId) == QuestState.InProgress;
 
+            // Квест активний і в рюкзаку вже вистачає речей дозволяємо здати завдання
             case ConditionType.QuestReadyToTurnIn:
-                return IsReadyToTurnIn(questId);
+                return IsReadyToTurnIn(questId); //Прямий зв'язок з інвентарем
 
+            // Квест уже виконано NPC дякує
             case ConditionType.QuestCompleted:
                 return GetQuestState(questId) == QuestState.Completed;
 
